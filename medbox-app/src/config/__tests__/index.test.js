@@ -44,7 +44,10 @@ async function loadConfig(storage, options = {}) {
   // 不显式清，"H5 但未配 VITE_BASE_URL"这条用例在**本机必红**（CI 没有 `.env.local`，
   // 所以只有本地红，极易被误判成"代码写错了"）。清成空串与"真的没配"等价
   // （`config/index.js` 里 `IS_H5 ? import.meta.env.VITE_BASE_URL : ''` 取到 '' 即回落）。
+  // 同理清 VITE_SERVER_HOST：本机 .env.local 配了真机联调 IP，不清会让"兜底 127.0.0.1"用例
+  // 在本机必红（CI 没有 .env.local 所以绿）。显式清空 = 走 config/index.js 的兜底分支。
   vi.stubEnv('VITE_BASE_URL', '')
+  vi.stubEnv('VITE_SERVER_HOST', '')
   Object.entries(options.env || {}).forEach(([key, value]) => vi.stubEnv(key, value))
   // eslint-disable-next-line no-undef
   const config = await import('@/config/index.js')
