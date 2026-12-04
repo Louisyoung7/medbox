@@ -39,7 +39,6 @@
 
 <script>
 import { WS_EVENT, onEvent } from '@/store/ws.js'
-import { bumpUnreadCount } from '@/store/alarm.js'
 import { alarmTypeLabel, alarmLevelLabel, cellLabel } from '@/utils/alarm.js'
 
 export default {
@@ -74,13 +73,14 @@ export default {
       this.alarmMessage = p.message || '收到一条告警'
       this.alarmLevel = p.level || ''
       this.alarmVisible = true
-      bumpUnreadCount(1)
+      // 系统通知 + 未读角标由 store/realtime.js 在 JS 层统一处理（不依赖组件 mounted）
     },
     onReminder(frame) {
       const p = (frame && frame.payload) || {}
       const label = cellLabel(p.cellNo)
       this.reminderText = label ? `${label} 将在开格时间解锁，请按时取药` : '请按时取药'
       this.reminderVisible = true
+      // 系统通知由 store/realtime.js 统一处理
     },
     levelClass(level) {
       if (level === 'CRITICAL') return 'popup__card--critical'

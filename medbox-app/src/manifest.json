@@ -38,8 +38,12 @@
                 }
             }
         },
-        /* 模块配置 */
-        "modules" : {},
+        /* 模块配置（feat/app-system-notify：本地通知 uni.createPushMessage 需要 Push 模块） */
+        "modules" : {
+            "Push" : {
+                "system" : true
+            }
+        },
         /* 应用发布信息 */
         "distribute" : {
             /* 应用图标（P4）：路径相对 src，云打包按密度取图 */

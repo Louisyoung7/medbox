@@ -168,6 +168,29 @@
       </text>
     </MbCard>
 
+    <!-- ④ 系统通知诊断（feat/app-system-notify）：定位通知栏不显示的原因 -->
+    <MbCard title="系统通知诊断">
+      <view class="seed__row">
+        <text class="seed__key">createPushMessage</text>
+        <text class="seed__val">{{ notifyApiStatus }}</text>
+      </view>
+      <view class="seed__row">
+        <text class="seed__key">通知权限</text>
+        <text class="seed__val">{{ notifyAuthStatus }}</text>
+      </view>
+      <view v-if="notifyLastResult" class="sim-result">
+        <text class="sim-result__note">{{ notifyLastResult }}</text>
+      </view>
+      <view class="actions">
+        <MbButton class="actions__btn" type="primary" @click="onTestNotify">发测试通知</MbButton>
+        <MbButton class="actions__btn" type="ghost" @click="onCheckNotifyResult">查最近通知结果</MbButton>
+      </view>
+      <view v-if="notifyApiTrace" class="sim-result">
+        <text class="sim-result__note">{{ notifyApiTrace }}</text>
+      </view>
+      <text class="hint">点「发测试通知」后立即看系统通知栏；告警到达后点「查最近通知结果」可看 notifyAlarm 的创建结果（成功/失败原因）。</text>
+    </MbCard>
+
     <MbTabBar />
   </view>
 </template>
@@ -181,6 +204,7 @@ import MbTabBar from '@/components/MbTabBar.vue'
 import { DEFAULT_HOST, PORT } from '@/config/index.js'
 import { readServerHost, saveServerHost, resetServerHost, takeNextSlotOffset, readSlotSeq } from '@/utils/devtools.js'
 import { seedDebugData, publishDeviceEvent } from '@/api/devtools.js'
+import { canNotify, getNotifyTrace } from '@/utils/notify.js'
 import {
   SIM_DEFAULT_DEVICE_ID,
   SIM_EVENT_PRESETS,
@@ -205,9 +229,34 @@ export default {
       lastSim: null,
       // 下一个计划时间槽会是哪天（计数器持久化，每次发送前移一天）
       nextSlotDate: '',
+      // 系统通知诊断结果
+      notifyLastResult: '',
+      notifyApiTrace: '',
     }
   },
   computed: {
+    /** 本地通知 API 是否可用（APP-PLUS + Push 模块编入时为 true） */
+    notifyApiStatus() {
+      return canNotify() ? '✅ 可用' : '❌ 不可用（缺 Push 模块 / 非 App 环境）'
+    },
+    /** 系统通知权限状态（Android 13+ 需用户授权） */
+    notifyAuthStatus() {
+      // #ifdef APP-PLUS
+      try {
+        const setting = uni.getAppAuthorizeSetting && uni.getAppAuthorizeSetting()
+        const v = setting && setting.notificationAuthorized
+        if (v === 'authorized') return '✅ 已授权'
+        if (v === 'denied') return '❌ 已拒绝（去系统设置开启）'
+        if (v === 'none' || v === 'notDetermined') return '⚠️ 未申请'
+        return v ? String(v) : '未知'
+      } catch (e) {
+        return '无法读取'
+      }
+      // #endif
+      // #ifndef APP-PLUS
+      return '仅 App 支持'
+      // #endif
+    },
     /** 当前地址：已覆盖显示覆盖值，未覆盖显示编译期默认值（让用户知道现在连的是谁） */
     currentHostText() {
       return this.currentHost || `默认 ${DEFAULT_HOST}`
@@ -227,6 +276,39 @@ export default {
     this.nextSlotDate = slotDateText(-readSlotSeq())
   },
   methods: {
+    /** 读取最近一次通知创建结果（告警到达后点此，看 notifyAlarm 是否成功） */
+    onCheckNotifyResult() {
+      const raw = getNotifyTrace()
+      if (!raw) {
+        this.notifyApiTrace = '还没有通知调用记录（先触发一次告警或发测试通知）'
+        return
+      }
+      try {
+        const r = JSON.parse(raw)
+        this.notifyApiTrace = `${r.ok ? '✅' : '❌'} ${r.title || '(无标题)'} → ${r.msg}`
+      } catch (e) {
+        this.notifyApiTrace = raw
+      }
+    },
+
+    /** 发一条本地测试通知，并把成功/失败回调显示在面板上（定位通知栏不显示的原因） */
+    onTestNotify() {
+      if (!canNotify()) {
+        this.notifyLastResult = '❌ createPushMessage 不可用：需打包含 Push 模块'
+        return
+      }
+      // #ifdef APP-PLUS
+      uni.createPushMessage({
+        title: 'MedBox 通知诊断',
+        content: '如果你能看到这条，说明系统通知链路正常',
+        payload: { medboxType: 'DIAGNOSTIC' },
+        cover: false,
+        success: () => { this.notifyLastResult = '✅ 已创建通知，请看系统通知栏' },
+        fail: (err) => { this.notifyLastResult = '❌ 创建失败：' + JSON.stringify(err) },
+      })
+      // #endif
+    },
+
     /** 重新读缓存里的覆盖值（保存 / 恢复后都要刷新展示） */
     refreshCurrent() {
       this.currentHost = readServerHost()

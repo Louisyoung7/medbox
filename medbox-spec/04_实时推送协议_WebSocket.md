@@ -16,6 +16,7 @@
 | 补推窗口 | 服务端**按主题**各保留最近 **200 条 / 最近 10 分钟**的事件；窗口内取不到"该给的下一跳"（被淘汰或已跨过）则回 **`RESYNC`**，客户端改用 REST 拉全量 |
 | 连接期 token | 握手时校验一次；**连接存续期间不主动踢**（局域网场景，2 小时有效期），重连时自然重新鉴权 |
 | 客户端回前台 | 幂等补连（同一时刻只保留一条连接）+ REST 补拉未读角标与最新 5 条告警；**实时弹窗只由 WS 帧驱动**，补拉不重复弹窗 |
+| App 系统通知 | Android App 收到 `ALARM` / `REMINDER` 帧时，除应用内自绘弹窗外**同时生成系统通知栏消息**（本地通知 `uni.createPushMessage`，manifest 启用 Push 模块）；进程被杀时无法接收（局域网架构限制，不做云端推送）。通知点击按 payload.route 跳告警列表 / 计划页。详见 §4 |
 
 ## 2. 消息帧结构
 
@@ -71,3 +72,19 @@
   "ts":1759474600000,
   "payload":{ "planId":"p-3301","elderId":"u-1001","syncState":"SYNCED_TO_DEVICE" } }
 ```
+
+## 4. App 系统通知栏（客户端行为约定）
+
+> 本节只约定**客户端**行为，不改变后端推送协议（帧结构 / 主题 / 补推窗口均不变）。
+
+| 项 | 约定 |
+|----|------|
+| 触发帧 | 仅 `ALARM`（4 种 type：MISS / ENV / DEVICE_OFFLINE / DEVICE_FAULT）与 `REMINDER`；其余帧（`DEVICE_STATUS` / `PLAN_SYNC` / `AI_INSIGHT` / `PONG` / `RESYNC`）不发系统通知 |
+| 实现 | Android App 用本地通知 `uni.createPushMessage`（`src/utils/notify.js`），`manifest.json` 启用 Push 模块；**不走云端推送**（无公网、无 cid），断网时收到 WS 帧仍可生成通知 |
+| 订阅挂载位置 | 系统通知 + 未读角标的 `onEvent` 订阅必须在 **JS 层单例模块**（`src/store/realtime.js`，由 `App.vue` 的 `onLaunch` 调用），**不要挂在 `App.vue` 的 `<template>` 组件里** —— uni-app App-PLUS 端不渲染 App.vue 的 template，组件不会 `mounted`，订阅不会注册（帧到了也不发通知）；应用内自绘弹窗组件（`AlarmRealtime.vue` / `AiInsightRealtime.vue`）同理必须挂在**真实页面**（如首页 `pages/index`）|
+| 弹窗并存 | 前台：应用内自绘弹窗（`AlarmRealtime.vue`）+ 系统通知栏**各一条**（即时反馈 + 留痕）；后台/锁屏：仅系统通知栏；进程被杀：无法接收（局域网架构限制）。两者各订阅一次、职责分离（JS 层管通知/角标，组件管弹窗 UI），不重复发通知 |
+| 通知内容 | `ALARM`：标题按 type 映射（用药告警 / 环境告警 / 设备告警 / 设备故障）+ 级别，正文用后端 `payload.message`（MISS 只提格号与时间，不含药品信息）；`REMINDER`：标题「服药提醒」，正文只提格号与时间 |
+| 覆盖策略 | `ALARM` 多条并存（`cover:false`）；`REMINDER` 连续覆盖上一条（`cover:true`），避免刷屏 |
+| 点击跳转 | 通知 payload 带 `medboxType` + `route`：`ALARM` → `/pages/alarm/list`，`REMINDER` → `/pages/plan/plan`；App `onLaunch` 注册 `uni.onPushMessage`，`onShow` 兜底处理后台唤醒 |
+| 静默降级 | 非 APP-PLUS 平台 / Push 模块缺失 / 通知权限未开 → 不发通知、不报错，自绘弹窗照常工作 |
+| 与补拉的关系 | REST 补拉（回前台）只更新角标与列表，**不生成系统通知**；通知只由实时 WS 帧驱动，避免重复打扰 |

@@ -236,6 +236,7 @@ keytool -genkeypair -v -keystore ~/.medbox/medbox-release.jks \
 2. 用 HBuilderX **打开 `medbox-app/` 根目录**（不是 `dist/`）；标准版先在「工具 → 插件安装」装 App 开发插件。
 3. 首次打包：双击 `src/manifest.json` → 可视化 → AppID 点「重新获取」（当前 `__UNI__623AA83`），写回并提交入库，以后免填。
 4. 菜单「发行 → 原生 App-云打包」→ Android → 选证书 → 打包；产物在 `dist/release/apk/`。
+   - 📢 `feat/app-system-notify`：`src/manifest.json` 已启用 Push 模块；告警/服药提醒会进系统通知栏（本地通知，断网可发）。App 进程被杀时收不到（局域网架构限制）。
 5. 装到真机，在「我的 → 开发调试 → 服务器地址」填 `http://电脑局域网IP:8080/`，**杀进程重开**后登录。
 6. 验收：登录 / 列表 / 详情 / AI 流式 / CSV 导出 / 告警；再用**上一版本覆盖安装**，确认可升级。
 7. APK 放后端下载目录（`medbox.app.download-dir`）或对象存储，并把 `versionCode` / `versionName` / `release-notes` 更新到后端配置。
