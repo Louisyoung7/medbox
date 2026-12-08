@@ -38,7 +38,6 @@
     <MbTabBar />
     <!-- 实时组件：必须挂在真实渲染的页面（App.vue 的 template 在 App-PLUS 端不渲染） -->
     <AlarmRealtime />
-    <AiInsightRealtime />
   </view>
 </template>
 
@@ -51,13 +50,12 @@ import MbDrawer from '@/components/MbDrawer.vue'
 import RoleGate from '@/components/RoleGate.vue'
 import WsStatusBar from '@/components/WsStatusBar.vue'
 import AlarmRealtime from '@/components/AlarmRealtime.vue'
-import AiInsightRealtime from '@/components/AiInsightRealtime.vue'
 import { getUserInfo, roleLabel } from '@/store/user.js'
 import { getAlarmState, refreshUnreadCount } from '@/store/alarm.js'
 
 export default {
   name: 'HomePage',
-  components: { MbCard, MbCell, MbButton, MbTabBar, MbDrawer, RoleGate, WsStatusBar, AlarmRealtime, AiInsightRealtime },
+  components: { MbCard, MbCell, MbButton, MbTabBar, MbDrawer, RoleGate, WsStatusBar, AlarmRealtime },
   data() {
     return {
       name: '',

@@ -21,7 +21,7 @@ export const TAB_ENTRIES = [
 /** 侧边栏次级入口：从右上「三横杠」抽屉进入，不占底部空间。 */
 export const DRAWER_ENTRIES = [
   { key: 'device', title: '我的设备', path: '/pages/device/device', icon: 'device', tab: true },
-  { key: 'ai', title: 'AI 健康洞察', path: '/pages/ai/insight', icon: 'ai', tab: true },
+  { key: 'ai', title: 'AI 问答助手', path: '/pages/ai/chat', icon: 'ai', tab: true },
   { key: 'alarm', title: '告警', path: '/pages/alarm/list', icon: 'alarm' },
   { key: 'guardian', title: '监护关系', path: '/pages/guardian/guardian', icon: 'guardian' },
   { key: 'profile', title: '我的', path: '/pages/profile/profile', icon: 'profile', tab: true },

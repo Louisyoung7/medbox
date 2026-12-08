@@ -97,8 +97,8 @@ class RateLimitWebIntegrationTest {
         registry.add("medbox.ratelimit.enabled", () -> "true");
         registry.add("medbox.ratelimit.login.limit", () -> "3");
         registry.add("medbox.ratelimit.login.window-seconds", () -> "60");
-        registry.add("medbox.ratelimit.ai-insight.limit", () -> "3");
-        registry.add("medbox.ratelimit.ai-insight.window-seconds", () -> "60");
+        registry.add("medbox.ratelimit.ai-chat.limit", () -> "3");
+        registry.add("medbox.ratelimit.ai-chat.window-seconds", () -> "60");
         registry.add("medbox.ratelimit.device-command.limit", () -> "3");
         registry.add("medbox.ratelimit.device-command.window-seconds", () -> "60");
         // 本机测试环境可能缺 MEDBOX_LLM_AES_KEY，直接钉一个合法 ≥32 字符密钥，避免 ApiKeyCipher 构造失败
@@ -137,14 +137,14 @@ class RateLimitWebIntegrationTest {
     }
 
     @Test
-    @DisplayName("AI 洞察限流：第 4 次 POST /ai/insight 返回 42901")
-    void 洞察限流_第4次429() throws Exception {
+    @DisplayName("AI 问答限流：第 4 次 POST /ai/chat 返回 42901")
+    void 问答限流_第4次429() throws Exception {
         String body = "{\"elderId\":\"" + ELDER + "\"}";
         for (int i = 0; i < 3; i++) {
-            MvcResult r = mockMvc.perform(aiInsight(body)).andReturn();
+            MvcResult r = mockMvc.perform(aiChat(body)).andReturn();
             assertNotEquals(429, r.getResponse().getStatus(), "前 3 次不应被限流");
         }
-        mockMvc.perform(aiInsight(body))
+        mockMvc.perform(aiChat(body))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value(42901));
     }
@@ -172,8 +172,8 @@ class RateLimitWebIntegrationTest {
                 .content("{\"account\":\"someone\",\"password\":\"123456\"}");
     }
 
-    private org.springframework.test.web.servlet.RequestBuilder aiInsight(String body) {
-        return post("/api/v1/ai/insight")
+    private org.springframework.test.web.servlet.RequestBuilder aiChat(String body) {
+        return post("/api/v1/ai/chat")
                 .header(HttpHeaders.AUTHORIZATION, bearer(GUARDIAN, "GUARDIAN"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);

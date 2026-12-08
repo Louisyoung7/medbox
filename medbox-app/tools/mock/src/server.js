@@ -917,7 +917,7 @@ async function handleGetEnvHistory(req, res, query) {
   ok(res, { points })
 }
 
-// ---------------------------------------------------------------- AI 洞察层（05 第 2 章；feat/mp-ai-insight；后端 feat/ai-insight 未落地，Mock 先行）
+// ---------------------------------------------------------------- AI 问答助手（spec 11；dev/app-ai-chat；后端已落地）
 
 /** 某老人是否启用 LLM 配置（05 第 2.1 章 `llm_config`；本期未配 Key → 50310）。 */
 function isAiEnabled(_user, elderId) {
@@ -925,87 +925,94 @@ function isAiEnabled(_user, elderId) {
   return !!(cfg && cfg.enabled)
 }
 
-/** 按维度生成自然语言洞察 + 引用锚点 + 免责声明（纯展示，不落库、不决策，见 05 FP-9/FP-10）。 */
-function aiInsightContent(type) {
+/** 按问题生成回答 + 引用 + 图表 + 免责声明（纯展示，不落库、不决策，见 05 §2.4）。 */
+function aiChatContent(question) {
+  const q = String(question || '')
   const recordCitations = [
-    'med_record#rec-12345',
-    'alarm#MISS:u-1001-2026-10-20',
-    'env_sample#es-th-12',
+    { type: 'MED_RECORD', id: 'rec-12345', label: '服药记录', url: '' },
+    { type: 'ALARM', id: 'a-5001', label: '告警记录', url: '' },
   ]
-  const medicineCitations = ['medicine#m-201', 'medicine#m-202', 'medicine#m-203']
-  const citations = type === 'MEDICATION_SAFETY'
-    ? medicineCitations
-    : type === 'COMPREHENSIVE'
-      ? [...recordCitations, ...medicineCitations]
-      : recordCitations
-  const map = {
-    ADHERENCE:
-      '近 14 天内，晚饭后时段漏服率较上旬上升约 18 个百分点，且与周末强相关；建议核查作息与提醒时间是否偏移。',
-    ENV_CORRELATION:
-      '近一周夜间光照偏低时段，按格取药记录中的未按时比例同步上升，二者或存在关联；建议改善夜间照明并复核服药提醒。',
-    TREND:
-      '近 30 天漏服与异常告警整体呈缓降趋势，但上周末出现反弹，建议持续关注周末时段。',
-    MEDICATION_SAFETY:
-      '在册药品说明中，阿莫西林标注“对青霉素过敏者禁用”，阿托伐他汀标注“避免与葡萄柚汁同服”；两种药的说明均未提及彼此联用风险，说明未覆盖的部分无法判断，建议携带药盒向药师核实。',
-    COMPREHENSIVE:
-      '综合来看：晚饭后漏服偏高且与周末相关；夜间光照偏低或影响按时取药；整体趋势缓降但周末反弹，建议复核提醒与照明。在册药品说明未覆盖彼此的联用风险，建议向药师核实。',
+  const medicineCitations = [
+    { type: 'MEDICINE', id: 'm-201', label: '药品档案', url: '' },
+    { type: 'MEDICINE', id: 'm-202', label: '药品档案', url: '' },
+  ]
+  let answer
+  let citations
+  let charts = []
+  if (/一起|同服|安全|禁忌/.test(q)) {
+    answer = '在册药品说明中，阿莫西林标注“对青霉素过敏者禁用”，阿托伐他汀标注“避免与葡萄柚汁同服”；两种药的说明均未提及彼此联用风险，说明未覆盖的部分无法判断，建议携带药盒向药师核实。'
+    citations = medicineCitations
+  } else if (/服药|漏服|依从|怎么样/.test(q)) {
+    answer = '近 14 天内，晚饭后时段漏服率较上旬上升约 18 个百分点，且与周末强相关；建议核查作息与提醒时间是否偏移。'
+    citations = recordCitations
+    charts = [{
+      type: 'adherence-trend',
+      title: '每日服药次数',
+      series: [{ name: '服药次数', points: [{ x: '2026-12-02', y: 2 }, { x: '2026-12-03', y: 3 }, { x: '2026-12-04', y: 1 }] }],
+    }]
+  } else if (/环境|光照|温度/.test(q)) {
+    answer = '近一周夜间光照偏低时段，按格取药记录中的未按时比例同步上升，二者或存在关联；建议改善夜间照明并复核服药提醒。'
+    citations = [...recordCitations, { type: 'ENV_SAMPLE', id: 'es-th-12', label: '环境样本', url: '' }]
+  } else {
+    answer = '在册药品说明中，阿莫西林标注“对青霉素过敏者禁用”；说明书标注的成分 / 适应症 / 禁忌 / 注意事项以监护人录入为准，联网公开资料与之冲突时应以实际说明书与医生意见为准。'
+    citations = medicineCitations
   }
-  const content = map[type] || map.COMPREHENSIVE
   return {
-    content,
+    answer,
     citations,
-    disclaimer: '本分析仅供参考，用药与设备调整请由监护人 / 医生决策。',
+    charts,
+    disclaimer: '本回答由 AI 生成，仅供参考，用药与设备调整请由监护人 / 医生决策。',
   }
 }
 
-/** 校验洞察请求体（elderId 鉴权 + range 跨度 >30 天 → 40001），返回 {elderId, type, range}。 */
-function parseInsightBody(user, body, query) {
+/** 校验问答请求体（elderId 鉴权 + question 必填 + range 跨度 >90 天 → 40001），返回 {elderId, question, range}。 */
+function parseChatBody(user, body, query) {
   const elderId = String((body && body.elderId) || '').trim()
   requireElder(user, elderId) // 40001(缺) / 40301 / 40302
-  const type = String((body && body.type) || 'COMPREHENSIVE')
+  const question = String((body && body.question) || '').trim()
+  if (!question) throw new BizError(40001, 'question 不能为空')
+  if (question.length > 500) throw new BizError(40001, 'question 不得超过 500 字符')
   const range = (body && body.range) || null
   if (range && range.from && range.to) {
     const span = Date.parse(range.to) - Date.parse(range.from)
-    if (Number.isFinite(span) && span > 30 * 24 * 60 * 60 * 1000) {
-      throw new BizError(40001, '时间跨度不能超过 30 天')
+    if (Number.isFinite(span) && span > 90 * 24 * 60 * 60 * 1000) {
+      throw new BizError(40001, '时间范围不能超过 90 天')
     }
   }
   // Mock 仅演示：未配 Key（含 `?noKey=1` 开关）返回 50310
   if (query.noKey || !isAiEnabled(user, elderId)) {
     throw new BizError(50310, 'AI 助手暂未开通，请联系监护人配置')
   }
-  return { elderId, type, range }
+  return { elderId, question, range }
 }
 
-/**
- * 同步洞察（POST /ai/insight，05 第 2.2 章）：返回 content / citations / disclaimer。
- */
-async function handleAiInsight(req, res, body, query) {
+/** 同步问答（POST /ai/chat）：返回 answer / citations / charts / disclaimer。 */
+async function handleAiChat(req, res, body, query) {
   const user = requireUser(req)
-  const { elderId, type, range } = parseInsightBody(user, body, query)
-  const { content, citations, disclaimer } = aiInsightContent(type)
-  ok(res, { elderId, type, range: range || null, content, citations, disclaimer })
+  const { question } = parseChatBody(user, body, query)
+  const { answer, citations, charts, disclaimer } = aiChatContent(question)
+  ok(res, { answer, citations, charts, disclaimer })
 }
 
 /**
- * 流式洞察（POST /ai/insight/stream，05 第 2.2 章）：逐句 delta 帧 + done 帧（分块写入）。
+ * 流式问答（POST /ai/chat/stream）：逐句 delta 帧 + done 帧（分块写入）。
  * 未配 Key → 直接返回 50310 错误 JSON（前端流消费会把整段当错误解析）。
  */
-async function handleAiInsightStream(req, res, body, query) {
+async function handleAiChatStream(req, res, body, query) {
   const user = requireUser(req)
   let parsed
   try {
-    parsed = parseInsightBody(user, body, query)
+    parsed = parseChatBody(user, body, query)
   } catch (err) {
     return fail(res, err)
   }
-  const { elderId, type, range } = parsed
-  const { content, citations, disclaimer } = aiInsightContent(type)
+  const { question } = parsed
+  const { answer, citations, charts, disclaimer } = aiChatContent(question)
   // 与真后端 SseEmitter 对齐：text/event-stream + `data: {json}` 行 + 空行分隔
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
   res.setHeader('Cache-Control', 'no-cache')
   res.setHeader('Connection', 'keep-alive')
-  const sentences = content.split(/(?<=[。！？])/).filter(Boolean)
+  const sentences = answer.split(/(?<=[。！？])/).filter(Boolean)
   let i = 0
   const writeFrame = (frame) => {
     try {
@@ -1020,46 +1027,22 @@ async function handleAiInsightStream(req, res, body, query) {
       i += 1
       setTimeout(tick, 20)
     } else {
-      writeFrame({ type: 'done', citations, disclaimer })
+      writeFrame({ type: 'done', citations, charts, disclaimer })
       res.end()
     }
   }
   tick()
 }
 
-/**
- * 周期洞察设置查询（GET /ai/insight/schedule?elderId=，05 第 2.3 章）：默认关闭、每日。
- */
-async function handleGetAiSchedule(req, res, query) {
+/** 语音转写（POST /ai/transcribe?elderId=）：Mock 只回固定文本，不解析 multipart。 */
+async function handleAiTranscribe(req, res, query) {
   const user = requireUser(req)
   const elderId = String(query.elderId || '').trim()
   requireElder(user, elderId)
-  const cfg = state.aiSchedules.find((s) => s.elderId === elderId) || {
-    elderId,
-    enabled: false,
-    cadence: 'DAILY',
+  if (query.noKey || !isAiEnabled(user, elderId)) {
+    throw new BizError(50310, 'AI 助手暂未开通，请联系监护人配置')
   }
-  ok(res, { elderId, enabled: !!cfg.enabled, cadence: cfg.cadence || 'DAILY' })
-}
-
-/**
- * 周期洞察设置调整（PUT /ai/insight/schedule?elderId=，仅监护人；05 第 2.3 章）：开关 + 节奏。
- */
-async function handlePutAiSchedule(req, res, query, body) {
-  const user = requireUser(req)
-  const elderId = String(query.elderId || '').trim()
-  requireElder(user, elderId)
-  if (user.role !== 'GUARDIAN') throw new BizError(40301, '无权限执行该操作')
-  const enabled = body && typeof body.enabled === 'boolean' ? body.enabled : false
-  const cadence = ['DAILY', 'WEEKLY'].includes(body && body.cadence) ? body.cadence : 'DAILY'
-  let cfg = state.aiSchedules.find((s) => s.elderId === elderId)
-  if (!cfg) {
-    cfg = { elderId, enabled: false, cadence: 'DAILY' }
-    state.aiSchedules.push(cfg)
-  }
-  cfg.enabled = enabled
-  cfg.cadence = cadence
-  ok(res, { elderId, enabled: cfg.enabled, cadence: cfg.cadence })
+  ok(res, { text: '这个药是治什么的？' })
 }
 
 // ---------------------------------------------------------------- AI Key 配置（05 第 2.1 章 FP-8；feat/mp-ai-config；后端未落地，Mock 先行）
@@ -1773,11 +1756,10 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && sub === '/env/realtime') return await handleGetEnvRealtime(req, res, query)
     if (req.method === 'GET' && sub === '/env/history') return await handleGetEnvHistory(req, res, query)
 
-    // ---------------------------------------------------------------- AI 洞察层（05 第 2 章；feat/mp-ai-insight；后端未落地，Mock 先行）
-    if (req.method === 'POST' && sub === '/ai/insight') return await handleAiInsight(req, res, await readBody(req), query)
-    if (req.method === 'POST' && sub === '/ai/insight/stream') return await handleAiInsightStream(req, res, await readBody(req), query)
-    if (req.method === 'GET' && sub === '/ai/insight/schedule') return await handleGetAiSchedule(req, res, query)
-    if (req.method === 'PUT' && sub === '/ai/insight/schedule') return await handlePutAiSchedule(req, res, query, await readBody(req))
+    // ---------------------------------------------------------------- AI 问答助手（spec 11；dev/app-ai-chat）
+    if (req.method === 'POST' && sub === '/ai/chat') return await handleAiChat(req, res, await readBody(req), query)
+    if (req.method === 'POST' && sub === '/ai/chat/stream') return await handleAiChatStream(req, res, await readBody(req), query)
+    if (req.method === 'POST' && sub === '/ai/transcribe') return await handleAiTranscribe(req, res, query)
 
     // ---------------------------------------------------------------- AI Key 配置（05 第 2.1 章 FP-8；feat/mp-ai-config；后端未落地，Mock 先行）
     if (req.method === 'GET' && sub === '/ai/config') return await handleGetAiConfig(req, res, query)

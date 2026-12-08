@@ -268,3 +268,72 @@ export function parseLlmConfig(data) {
     enabled: d.enabled === true,
   }
 }
+
+// ————————————————— AI 问答（spec 11）—————————————————
+
+export const AI_CHAT_DISCLAIMER = '本回答由 AI 生成，仅供参考，用药与设备调整请由监护人 / 医生决策。'
+
+/** 推荐问题（空状态 2×2 卡片）。 */
+export const CHAT_SUGGESTIONS = [
+  '这个药是治什么的？',
+  '我最近服药情况怎么样？',
+  '这两种药能一起吃吗？',
+  '环境对健康有什么影响？',
+]
+
+/** 组装问答请求体：history 只保留最近 10 条、role 规范化。 */
+export function buildChatPayload({ elderId, question, history, medicineIds, rangeDays = 14 } = {}) {
+  if (!elderId) throw new Error('elderId 不能为空')
+  if (!question || !String(question).trim()) throw new Error('question 不能为空')
+  const to = new Date()
+  const from = new Date(to.getTime() - Math.min(Math.max(1, Number(rangeDays) || 14), 90) * DAY_MS)
+  const payload = {
+    elderId,
+    question: String(question).trim().slice(0, 500),
+    range: { from: from.toISOString(), to: to.toISOString() },
+  }
+  if (Array.isArray(history) && history.length) {
+    payload.history = history.slice(-10).map((m) => ({
+      role: m.role === 'assistant' ? 'assistant' : 'user',
+      content: String(m.content || '').slice(0, 1000),
+    }))
+  }
+  if (Array.isArray(medicineIds) && medicineIds.length) payload.medicineIds = medicineIds
+  return payload
+}
+
+/** 问答流式初始状态。 */
+export function initialChatState() {
+  return { answer: '', citations: [], charts: [], disclaimer: '', done: false }
+}
+
+/** 问答流式帧 reducer：delta 追加答案，done 落定引用/图表/声明。 */
+export function applyChatFrame(state, frame) {
+  const s = state || initialChatState()
+  if (!frame) return s
+  if (frame.type === 'delta') {
+    return { ...s, answer: s.answer + (frame.content || '') }
+  }
+  if (frame.type === 'done') {
+    return {
+      ...s,
+      citations: Array.isArray(frame.citations) ? frame.citations : s.citations,
+      charts: Array.isArray(frame.charts) ? frame.charts : s.charts,
+      disclaimer: frame.disclaimer || s.disclaimer || AI_CHAT_DISCLAIMER,
+      answer: s.answer || (typeof frame.answer === 'string' ? frame.answer : ''),
+      done: true,
+    }
+  }
+  return s
+}
+
+/** 容错解析问答响应（后端 non_null 会省略空字段）。 */
+export function parseChat(data) {
+  const d = data || {}
+  return {
+    answer: typeof d.answer === 'string' ? d.answer : '',
+    citations: Array.isArray(d.citations) ? d.citations : [],
+    charts: Array.isArray(d.charts) ? d.charts : [],
+    disclaimer: typeof d.disclaimer === 'string' && d.disclaimer ? d.disclaimer : AI_CHAT_DISCLAIMER,
+  }
+}

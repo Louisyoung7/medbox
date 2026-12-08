@@ -3,10 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const storage = {}
 let sent = []
 let scripts = []
+let uploads = []
+let uploadScript = null
 
 beforeEach(() => {
   sent = []
   scripts = []
+  uploads = []
+  uploadScript = null
   Object.keys(storage).forEach((k) => delete storage[k])
   vi.stubGlobal('uni', {
     getStorageSync: (k) => (k in storage ? storage[k] : ''),
@@ -20,6 +24,12 @@ beforeEach(() => {
     hideLoading: () => {},
     showToast: () => {},
     reLaunch: () => {},
+    uploadFile: (options) => {
+      uploads.push(options)
+      const r = uploadScript || { data: { code: 0, data: { text: '识别文本' } } }
+      if (r.fail) options.fail({ errMsg: 'uploadFile:fail' })
+      else options.success({ statusCode: 200, data: r.data })
+    },
     request: (options) => {
       sent.push(options)
       const script = scripts.shift() || { body: { code: 0, data: null } }
@@ -44,54 +54,67 @@ async function loadApi({ token = 'TOKEN' } = {}) {
   return { ai, CODE: request.CODE }
 }
 
-describe('ai —— 同步洞察 / 周期设置 请求层', () => {
-  it('requestInsight 组装 body，兑现解析后的洞察（POST 带 X-Request-Id）', async () => {
+describe('ai —— 同步问答 请求层', () => {
+  it('requestChat 组装 body，兑现解析后的回答（POST 带 X-Request-Id）', async () => {
     const { ai } = await loadApi()
-    scripts = [{ body: { code: 0, data: { content: '洞察文本', citations: ['med_record#1'], disclaimer: '免责' } } }]
-    const insight = await ai.requestInsight({ elderId: 'u-1001', type: 'ADHERENCE', rangeDays: 14 })
+    scripts = [{ body: { code: 0, data: { answer: '这个药用于缓解症状', citations: [{ type: 'MEDICINE', id: 'm-1' }], disclaimer: '免责' } } }]
+    const chat = await ai.requestChat({ elderId: 'u-1001', question: '这个药治什么？' })
     expect(sent[0].method).toBe('POST')
-    expect(sent[0].url).toContain('/medbox/api/v1/ai/insight')
+    expect(sent[0].url).toContain('/medbox/api/v1/ai/chat')
     expect(sent[0].data.elderId).toBe('u-1001')
-    expect(sent[0].data.type).toBe('ADHERENCE')
+    expect(sent[0].data.question).toBe('这个药治什么？')
     expect(sent[0].data.range).toHaveProperty('from')
-    expect(sent[0].data.range).toHaveProperty('to')
     expect(sent[0].header['X-Request-Id']).toBeDefined()
-    expect(insight.content).toBe('洞察文本')
-    expect(insight.citations).toEqual(['med_record#1'])
+    expect(chat.answer).toBe('这个药用于缓解症状')
+    expect(chat.citations).toEqual([{ type: 'MEDICINE', id: 'm-1' }])
   })
 
-  it('requestInsight 未配 Key → 50310 兑现 AI_UNAVAILABLE', async () => {
+  it('requestChat 未配 Key → 50310 兑现 AI_UNAVAILABLE', async () => {
     const { ai, CODE } = await loadApi()
     scripts = [{ body: { code: 50310, message: 'AI 助手暂未开通' } }]
-    const err = await ai.requestInsight({ elderId: 'u-1002' }).catch((e) => e)
+    const err = await ai.requestChat({ elderId: 'u-1002', question: '你好' }).catch((e) => e)
     expect(err.code).toBe(CODE.AI_UNAVAILABLE)
-  })
-
-  it('getInsightSchedule GET 带 elderId', async () => {
-    const { ai } = await loadApi()
-    scripts = [{ body: { code: 0, data: { elderId: 'u-1001', enabled: false, cadence: 'DAILY' } } }]
-    const data = await ai.getInsightSchedule({ elderId: 'u-1001' })
-    expect(sent[0].method).toBe('GET')
-    expect(sent[0].url).toContain('/medbox/api/v1/ai/insight/schedule')
-    expect(sent[0].url).toContain('elderId=u-1001')
-    expect(data.enabled).toBe(false)
-    expect(data.cadence).toBe('DAILY')
-  })
-
-  it('putInsightSchedule PUT 带 elderId(query) + cadence(body) + X-Request-Id', async () => {
-    const { ai } = await loadApi()
-    scripts = [{ body: { code: 0, data: { elderId: 'u-1001', enabled: true, cadence: 'WEEKLY' } } }]
-    await ai.putInsightSchedule({ elderId: 'u-1001', cadence: 'WEEKLY' })
-    expect(sent[0].method).toBe('PUT')
-    expect(sent[0].url).toContain('/medbox/api/v1/ai/insight/schedule')
-    expect(sent[0].url).toContain('elderId=u-1001')
-    expect(sent[0].data.cadence).toBe('WEEKLY')
-    expect(sent[0].header['X-Request-Id']).toBeDefined()
   })
 })
 
-describe('ai —— streamInsight 流式封装（注入 transport）', () => {
-  it('逐帧回调 delta 拼接 + done 落定 citations/disclaimer，payload 正确', async () => {
+describe('ai —— 语音转写请求层', () => {
+  it('transcribeAudio 上传录音并返回识别文本', async () => {
+    const { ai } = await loadApi()
+    uploadScript = { data: { code: 0, data: { text: '这个药治什么' } } }
+    const text = await ai.transcribeAudio({ elderId: 'u-1001', filePath: '/tmp/voice.mp3' })
+    expect(text).toBe('这个药治什么')
+    expect(uploads[0].url).toContain('/medbox/api/v1/ai/transcribe')
+    expect(uploads[0].url).toContain('elderId=u-1001')
+    expect(uploads[0].filePath).toBe('/tmp/voice.mp3')
+    expect(uploads[0].name).toBe('file')
+    expect(uploads[0].header.Authorization).toBe('Bearer TOKEN')
+    expect(uploads[0].header['Content-Type']).toBeUndefined()
+  })
+
+  it('transcribeAudio 50310 → 兑现 AI_UNAVAILABLE', async () => {
+    const { ai, CODE } = await loadApi()
+    uploadScript = { data: { code: 50310, message: 'AI 助手暂未开通' } }
+    const err = await ai.transcribeAudio({ elderId: 'u-1001', filePath: '/tmp/a.mp3' }).catch((e) => e)
+    expect(err.code).toBe(CODE.AI_UNAVAILABLE)
+  })
+
+  it('transcribeAudio 缺参数 → 40001（不发请求）', async () => {
+    const { ai, CODE } = await loadApi()
+    const err = await ai.transcribeAudio({ elderId: '', filePath: '' }).catch((e) => e)
+    expect(err.code).toBe(CODE.BAD_REQUEST)
+    expect(uploads.length).toBe(0)
+  })
+
+  it('transcribeAudio 网络失败 → -1', async () => {
+    const { ai } = await loadApi()
+    uploadScript = { fail: true }
+    const err = await ai.transcribeAudio({ elderId: 'u-1001', filePath: '/tmp/a.mp3' }).catch((e) => e)
+    expect(err.code).toBe(-1)
+  })
+})
+
+describe('ai —— streamChat 流式封装（注入 transport）', () => {
+  it('逐帧回调 delta 拼接 + done 落定 citations/charts/disclaimer，payload 正确', async () => {
     const { ai } = await loadApi()
     const deltas = []
     let done = null
@@ -100,21 +123,20 @@ describe('ai —— streamInsight 流式封装（注入 transport）', () => {
       capturedPayload = payload
       handlers.onDelta('你好')
       handlers.onDelta('世界')
-      handlers.onDone({ content: '你好世界', citations: ['a', 'b'], disclaimer: '免责' })
+      handlers.onDone({ answer: '你好世界', citations: [{ type: 'WEB' }], charts: [], disclaimer: '免责' })
       return { abort: () => {} }
     }
-    const handle = ai.streamInsight(
-      { elderId: 'u-1001', type: 'COMPREHENSIVE', rangeDays: 7 },
+    const handle = ai.streamChat(
+      { elderId: 'u-1001', question: '你好' },
       { onDelta: (c) => deltas.push(c), onDone: (d) => (done = d) },
       { transport },
     )
     expect(deltas.join('')).toBe('你好世界')
     expect(done).not.toBeNull()
-    expect(done.content).toBe('你好世界')
-    expect(done.citations).toEqual(['a', 'b'])
+    expect(done.answer).toBe('你好世界')
+    expect(done.citations).toEqual([{ type: 'WEB' }])
     expect(capturedPayload.elderId).toBe('u-1001')
-    expect(capturedPayload.type).toBe('COMPREHENSIVE')
-    expect(capturedPayload.range).toHaveProperty('from')
+    expect(capturedPayload.question).toBe('你好')
     expect(handle).toHaveProperty('abort')
   })
 
@@ -122,19 +144,19 @@ describe('ai —— streamInsight 流式封装（注入 transport）', () => {
     const { ai } = await loadApi()
     let err = null
     let done = null
-    scripts = [{ body: { code: 0, data: { summary: 'ok' } } }]
+    scripts = [{ body: { code: 0, data: { answer: 'ok' } } }]
     const transport = () => {
       throw new Error('transport boom')
     }
-    ai.streamInsight(
-      { elderId: 'u-1001' },
+    ai.streamChat(
+      { elderId: 'u-1001', question: '你好' },
       { onDone: (d) => (done = d), onError: (e) => (err = e) },
       { transport },
     )
     await new Promise((r) => setTimeout(r, 0))
     expect(err).toBe(null)
     expect(done).not.toBeNull()
-    expect(sent.some((s) => s.url.includes('/ai/insight') && !s.url.includes('/stream'))).toBe(true)
+    expect(sent.some((s) => s.url.includes('/ai/chat') && !s.url.includes('/stream'))).toBe(true)
   })
 })
 
@@ -214,30 +236,30 @@ describe('流式传输选择与降级（feat/app-runtime）', () => {
     expect(ai.resolveStreamTransport({})).toBe(null)
   })
 
-  it('无任何流式能力 → 降级为同步 /ai/insight，不请求 /stream', async () => {
+  it('无任何流式能力 → 降级为同步 /ai/chat，不请求 /stream', async () => {
     vi.stubGlobal('fetch', undefined)
     const { ai } = await loadApi()
     let done = null
-    scripts = [{ body: { code: 0, data: { summary: '降级结果' } } }]
-    ai.streamInsight({ elderId: 'u-1001', type: 'ADHOC' }, { onDone: (d) => { done = d }, onError: () => {} })
+    scripts = [{ body: { code: 0, data: { answer: '降级结果' } } }]
+    ai.streamChat({ elderId: 'u-1001', question: '你好' }, { onDone: (d) => { done = d }, onError: () => {} })
     await flush()
     expect(done).toBeTruthy()
-    expect(sent[0].url).toContain('/ai/insight')
+    expect(sent[0].url).toContain('/ai/chat')
     expect(sent[0].url).not.toContain('/stream')
   })
 
   it('首个 delta 前失败 → 降级同步接口', async () => {
     const { ai } = await loadApi()
     let done = null
-    scripts = [{ body: { code: 0, data: { summary: '降级结果' } } }]
+    scripts = [{ body: { code: 0, data: { answer: '降级结果' } } }]
     const transport = (payload, handlers) => {
       handlers.onError({ code: -1, message: 'boom' })
       return { abort: () => {} }
     }
-    ai.streamInsight({ elderId: 'u-1001', type: 'ADHOC' }, { onDone: (d) => { done = d }, onError: () => {} }, { transport })
+    ai.streamChat({ elderId: 'u-1001', question: '你好' }, { onDone: (d) => { done = d }, onError: () => {} }, { transport })
     await flush()
     expect(done).toBeTruthy()
-    expect(sent.some((s) => s.url.includes('/ai/insight') && !s.url.includes('/stream'))).toBe(true)
+    expect(sent.some((s) => s.url.includes('/ai/chat') && !s.url.includes('/stream'))).toBe(true)
   })
 
   it('已输出 delta 后失败 → 不降级，直接报错（避免重复生成）', async () => {
@@ -249,7 +271,7 @@ describe('流式传输选择与降级（feat/app-runtime）', () => {
       handlers.onError({ code: -1, message: 'boom' })
       return { abort: () => {} }
     }
-    ai.streamInsight({ elderId: 'u-1001', type: 'ADHOC' }, { onDone: (d) => { done = d }, onError: (e) => { error = e } }, { transport })
+    ai.streamChat({ elderId: 'u-1001', question: '你好' }, { onDone: (d) => { done = d }, onError: (e) => { error = e } }, { transport })
     await flush()
     expect(done).toBe(null)
     expect(error).toBeTruthy()
@@ -263,7 +285,7 @@ describe('流式传输选择与降级（feat/app-runtime）', () => {
       handlers.onError(null)
       return { abort: () => {} }
     }
-    ai.streamInsight({ elderId: 'u-1001', type: 'ADHOC' }, { onDone: (d) => { done = d }, onError: () => {} }, { transport })
+    ai.streamChat({ elderId: 'u-1001', question: '你好' }, { onDone: (d) => { done = d }, onError: () => {} }, { transport })
     await flush()
     expect(done).toBe(null)
     expect(sent.length).toBe(0)

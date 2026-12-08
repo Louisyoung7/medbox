@@ -43,9 +43,9 @@
 			}
 		},
 		{
-			"path": "pages/ai/insight",
+			"path": "pages/ai/chat",
 			"style": {
-				"navigationBarTitleText": "AI 健康洞察",
+				"navigationBarTitleText": "AI 问答助手",
 				"navigationBarBackgroundColor": "#FFFFFF"
 			}
 		},

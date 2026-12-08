@@ -16,8 +16,49 @@ public class AiInsightProperties {
     private String timezone = "Asia/Shanghai";
     private String aesKey;
     private long scheduleScanIntervalMs = 3_600_000L;
-    
-    
+    /** 联网搜索配置（spec 11 §6.1：只发脱敏关键词，失败降级）。 */
+    private WebSearch websearch = new WebSearch();
+    /** 语音转写配置（spec 11 §7：BYOK 调 audio/transcriptions）。 */
+    private Transcribe transcribe = new Transcribe();
+
+    public static class Transcribe {
+        private String model = "whisper-1";
+        private long maxBytes = 10L * 1024 * 1024;
+        private long timeoutMs = 20_000L;
+
+        public String getModel() { return model; }
+        public void setModel(String model) { this.model = model; }
+        public long getMaxBytes() { return maxBytes; }
+        public void setMaxBytes(long maxBytes) { this.maxBytes = maxBytes; }
+        public long getTimeoutMs() { return timeoutMs; }
+        public void setTimeoutMs(long timeoutMs) { this.timeoutMs = timeoutMs; }
+    }
+
+    public Transcribe getTranscribe() { return transcribe; }
+    public void setTranscribe(Transcribe transcribe) { this.transcribe = transcribe; }
+
+    public static class WebSearch {
+        private boolean enabled = false;
+        private String baseUrl = "https://api.tavily.com";
+        private String apiKey;
+        private int topN = 5;
+        private long timeoutMs = 8_000L;
+
+        public boolean isEnabled() { return enabled; }
+        public void setEnabled(boolean enabled) { this.enabled = enabled; }
+        public String getBaseUrl() { return baseUrl; }
+        public void setBaseUrl(String baseUrl) { this.baseUrl = baseUrl; }
+        public String getApiKey() { return apiKey; }
+        public void setApiKey(String apiKey) { this.apiKey = apiKey; }
+        public int getTopN() { return topN; }
+        public void setTopN(int topN) { this.topN = topN; }
+        public long getTimeoutMs() { return timeoutMs; }
+        public void setTimeoutMs(long timeoutMs) { this.timeoutMs = timeoutMs; }
+    }
+
+    public WebSearch getWebsearch() { return websearch; }
+    public void setWebsearch(WebSearch websearch) { this.websearch = websearch; }
+
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
 

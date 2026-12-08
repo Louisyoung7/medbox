@@ -9,8 +9,6 @@ import com.medbox.server.common.exception.BizException;
 import com.medbox.server.common.exception.ErrorCode;
 import com.medbox.server.common.security.Permission;
 import com.medbox.server.domain.LlmConfig;
-import com.medbox.server.dto.ai.InsightScheduleRequest;
-import com.medbox.server.dto.ai.InsightScheduleResponse;
 import com.medbox.server.dto.ai.LlmConfigRequest;
 import com.medbox.server.dto.ai.LlmConfigResponse;
 import com.medbox.server.dto.ai.LlmConfigTestResponse;
@@ -108,33 +106,6 @@ public class LlmConfigService {
             log.warn("AI Key 连通测试失败 elderId={}：{}", elderId, ex.getMessage()); // 不打 Key
             return new LlmConfigTestResponse(false, System.currentTimeMillis() - start, "连接失败或额度不足");
         }
-    }
-
-    @Transactional(readOnly = true)
-    public InsightScheduleResponse schedule(String elderId) {
-        accessService.require(elderId, Permission.AI_INSIGHT);
-        LlmConfig config = find(elderId);
-        if (config == null) {
-            return new InsightScheduleResponse(elderId, false, "DAILY");
-        }
-        return new InsightScheduleResponse(elderId,
-                Boolean.TRUE.equals(config.getInsightEnabled()),
-                config.getInsightCadence() == null ? "DAILY" : config.getInsightCadence());
-    }
-
-    @Transactional
-    public InsightScheduleResponse updateSchedule(String elderId, InsightScheduleRequest req) {
-        accessService.require(elderId, Permission.CONFIG_LLM_KEY);
-        String cadence = req.cadence() == null ? "DAILY" : req.cadence().toUpperCase();
-        BizAssert.badRequestIf(!("DAILY".equals(cadence) || "WEEKLY".equals(cadence)),
-                "cadence 仅支持 DAILY / WEEKLY");
-        LlmConfig config = find(elderId);
-        BizAssert.notFound(config, "请先完成大模型配置，再开启周期洞察");
-        config.setInsightEnabled(req.enabled() != null && req.enabled());
-        config.setInsightCadence(cadence);
-        config.setUpdatedAt(OffsetDateTime.now());
-        configMapper.updateById(config);
-        return new InsightScheduleResponse(elderId, config.getInsightEnabled(), cadence);
     }
 
     /** 取解密后的凭据；未配置 / 关闭 / 缺字段一律 50310。 */

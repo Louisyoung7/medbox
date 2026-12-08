@@ -1,14 +1,16 @@
 openapi: 3.0.3
 info:
-  title: medbox · AI 洞察层（02i OpenAPI 版）
+  title: medbox · AI 问答助手（02i OpenAPI 版）
   description: |
-    `medbox-spec/05_AI大模型与洞察层方案.md` 的机器可读版。通用约定见 `common.yaml`。
+    `medbox-spec/05_AI大模型接入问答方案.md` 的机器可读版。通用约定见 `common.yaml`。
 
-    硬边界（05 §0.2 / §2.4）：
-    - 洞察只消费结构化数据，**不落库、不自动执行**；所有响应必带 `disclaimer`；
+    硬边界（spec 11 §6.1 / §4.3）：
+    - 问答**不落库、不自动执行**；所有响应必带 `disclaimer`；会话 history 由客户端携带；
     - BYOK：每个老人一份 `llm_config`，由监护人代配 Key，后端不托管大模型；
-    - 未配置 / Key 无效 / 上游失败统一 `50310`；无数据时不调上游，返回 `code=0` 的模板化提示。
-  version: 1.0.0
+    - 出网只放行三类：① 大模型 Chat ② LLM 提炼的脱敏搜索词（Tavily）③ 语音转写；
+      `elderId` / 服药记录 / 完整 history 等隐私数据不出搜索服务；
+    - 未配置 / Key 无效 / 上游失败统一 `50310`；联网搜索失败降级为纯本地回答。
+  version: 2.0.0
 
 servers:
   - url: http://{host}:8080/medbox/api/v1
@@ -20,7 +22,7 @@ security:
 
 tags:
   - name: ai
-    description: LLM 配置（BYOK）/ 按需洞察 / 周期洞察
+    description: LLM 配置（BYOK）/ AI 问答 / 语音转写
 
 paths:
   /ai/config:
@@ -166,30 +168,35 @@ paths:
         '404':
           $ref: './common.yaml#/components/responses/NotFound'
 
-  /ai/insight:
+  /ai/chat:
     post:
-      operationId: generateInsight
+      operationId: chat
       tags: [ai]
-      summary: 同步生成洞察【鉴权·AI_INSIGHT；限流 10 次/分钟/用户】
+      summary: 同步问答【鉴权·AI_INSIGHT；限流 10 次/分钟/用户】
       description: |
-        `type` 缺省 `COMPREHENSIVE`；`range` 缺省为最近 14 天，跨度上限 90 天（超出 → 40001）。
-        时间范围内无任何结构化数据时**不调上游**，返回 `code=0` + 模板化 `content`。
-        洞察结果**不落库**；上游超时（15s）/ 失败 → `50310`。
+        `elderId` + `question` 必填；`range` 缺省最近 14 天、跨度上限 90 天（超出 → 40001）；
+        `question` 上限 500 字符；`history` 由客户端携带最近 10 条（role=user/assistant），后端不存会话。
+        回答**不落库**，必带 `disclaimer`；用药结论经后置过滤；上游超时 / 失败 → `50310`。
+        药品信息以本地 `medicine.description` 为第一优先，联网检索与之冲突时提示差异。
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/InsightRequest'
+              $ref: '#/components/schemas/ChatRequest'
             example:
               elderId: u-1001
-              type: COMPREHENSIVE
+              question: 这个药是治什么的？
+              medicineIds: [m-206]
               range:
-                from: '2026-10-15T00:00:00Z'
-                to: '2026-10-29T00:00:00Z'
+                from: '2026-11-20T00:00:00Z'
+                to: '2026-12-04T00:00:00Z'
+              history:
+                - role: user
+                  content: 你好
       responses:
         '200':
-          description: 洞察结果（必带 disclaimer）
+          description: 问答结果（必带 disclaimer）
           content:
             application/json:
               schema:
@@ -198,7 +205,7 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/InsightResponse'
+                        $ref: '#/components/schemas/ChatResponse'
         '400':
           $ref: './common.yaml#/components/responses/BadRequest'
         '401':
@@ -210,25 +217,26 @@ paths:
         '503':
           $ref: '#/components/responses/AiUnavailable'
 
-  /ai/insight/stream:
+  /ai/chat/stream:
     post:
-      operationId: streamInsight
+      operationId: streamChat
       tags: [ai]
-      summary: SSE 流式生成洞察【鉴权·AI_INSIGHT；限流 10 次/分钟/用户】
+      summary: SSE 流式问答【鉴权·AI_INSIGHT；限流 10 次/分钟/用户】
       description: |
-        请求体同 `/ai/insight`。成功时 `Content-Type: text/event-stream`，逐帧 `data: {json}`：
+        请求体同 `/ai/chat`。成功时 `Content-Type: text/event-stream`，逐帧 `data: {json}`：
 
         - `{"type":"delta","content":"…"}`
-        - `{"type":"done","citations":[...],"disclaimer":"…"}`
+        - `{"type":"done","citations":[...],"charts":[...],"disclaimer":"…"}`
         - `{"type":"error","code":50310,"message":"AI 服务暂不可用，请稍后再试"}`
 
-        鉴权、取 Key、拼上下文在请求线程内完成；失败按普通 JSON 错误返回（非 SSE）。
+        鉴权、取 Key、拼上下文、联网搜索在请求线程内完成；失败按普通 JSON 错误返回（非 SSE）。
+        客户端传输不可用或首字前失败时降级为同步 `/ai/chat`。
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/InsightRequest'
+              $ref: '#/components/schemas/ChatRequest'
       responses:
         '200':
           description: SSE 流（delta* + done；异常帧 type=error）
@@ -237,8 +245,9 @@ paths:
               schema:
                 type: string
                 example: |
-                  data: {"type":"delta","content":"近14天晚饭后"}
-                  data: {"type":"done","citations":["med_record#rec-123"],"disclaimer":"本分析仅供参考，用药与设备调整请由监护人 / 医生决策。"}
+                  data: {"type":"delta","content":"这个药"}
+                  data: {"type":"delta","content":"主要用于……"}
+                  data: {"type":"done","citations":[{"type":"MEDICINE","id":"m-206","label":"药品档案","url":""}],"charts":[],"disclaimer":"本回答由 AI 生成，仅供参考，用药与设备调整请由监护人 / 医生决策。"}
         '400':
           $ref: './common.yaml#/components/responses/BadRequest'
         '401':
@@ -250,60 +259,37 @@ paths:
         '503':
           $ref: '#/components/responses/AiUnavailable'
 
-  /ai/insight/schedule:
-    get:
-      operationId: getInsightSchedule
+  /ai/transcribe:
+    post:
+      operationId: transcribeAudio
       tags: [ai]
-      summary: 查询周期洞察设置【鉴权·AI_INSIGHT】
-      description: 未配置 LLM 时返回 `{enabled:false,cadence:"DAILY"}`，不报 404。
+      summary: 语音转文字【鉴权·AI_INSIGHT】
+      description: |
+        上传录音（mp3/wav/m4a/ogg/webm/aac，≤10MB），复用 BYOK 凭据调用服务商的
+        `/audio/transcriptions`。**只回纯文本**，由用户在输入框确认后再发送；音频不落库、不缓存。
+        未配置 Key → `50310`；格式/大小错误 → `40001`；上游失败 → `50310`。
       parameters:
         - name: elderId
           in: query
           required: true
-          schema: { type: string }
-          example: u-1001
-      responses:
-        '200':
-          description: 周期洞察设置
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: './common.yaml#/components/schemas/R'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/InsightScheduleResponse'
-        '400':
-          $ref: './common.yaml#/components/responses/BadRequest'
-        '401':
-          $ref: './common.yaml#/components/responses/Unauthorized'
-        '403':
-          $ref: './common.yaml#/components/responses/Forbidden'
-
-    put:
-      operationId: updateInsightSchedule
-      tags: [ai]
-      summary: 调整周期洞察开关与节奏【鉴权·仅监护人 CONFIG_LLM_KEY】
-      description: "`cadence` 仅支持 `DAILY` / `WEEKLY`；未配置 LLM 时返回 `40401`。"
-      parameters:
-        - name: elderId
-          in: query
-          required: true
+          description: 老人 userId（用于取 BYOK 配置与鉴权）
           schema: { type: string }
           example: u-1001
       requestBody:
         required: true
         content:
-          application/json:
+          multipart/form-data:
             schema:
-              $ref: '#/components/schemas/InsightScheduleRequest'
-            example:
-              enabled: true
-              cadence: WEEKLY
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: 录音文件
       responses:
         '200':
-          description: 更新后的设置
+          description: 识别出的文字（由用户确认后发送）
           content:
             application/json:
               schema:
@@ -312,15 +298,15 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/InsightScheduleResponse'
+                        $ref: '#/components/schemas/TranscribeResponse'
         '400':
           $ref: './common.yaml#/components/responses/BadRequest'
         '401':
           $ref: './common.yaml#/components/responses/Unauthorized'
         '403':
           $ref: './common.yaml#/components/responses/Forbidden'
-        '404':
-          $ref: './common.yaml#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/AiUnavailable'
 
 components:
   securitySchemes:
@@ -342,91 +328,131 @@ components:
             message: AI 服务暂不可用，请稍后再试
 
   schemas:
-    InsightType:
-      type: string
-      enum: [ADHERENCE, ENV_CORRELATION, TREND, MEDICATION_SAFETY, COMPREHENSIVE]
-      description: 分析维度；缺省 COMPREHENSIVE
-
-    InsightRange:
+    ChatRange:
       type: object
       description: 时间范围（UTC，含端点）；缺省最近 14 天，跨度上限 90 天
       properties:
         from:
           type: string
           format: date-time
-          example: '2026-10-15T00:00:00Z'
+          example: '2026-11-20T00:00:00Z'
         to:
           type: string
           format: date-time
-          example: '2026-10-29T00:00:00Z'
+          example: '2026-12-04T00:00:00Z'
 
-    InsightRequest:
+    ChatMessage:
       type: object
-      required: [elderId]
+      description: 客户端携带的历史消息（role=user/assistant）；后端不存会话
+      required: [role, content]
       properties:
-        elderId:
+        role:
           type: string
-          example: u-1001
-        type:
-          $ref: '#/components/schemas/InsightType'
-        range:
-          $ref: '#/components/schemas/InsightRange'
-        deviceId:
-          type: string
-          description: 可选；当前版本不参与洞察上下文（保留字段）
-          example: BOXA-0001
-
-    InsightResponse:
-      type: object
-      required: [elderId, type, content, citations, disclaimer]
-      properties:
-        elderId:
-          type: string
-          example: u-1001
-        type:
-          $ref: '#/components/schemas/InsightType'
-        range:
-          $ref: '#/components/schemas/InsightRange'
+          enum: [user, assistant]
         content:
           type: string
-          description: 自然语言洞察（分析 / 预测 / 建议），不落库
-          example: 近14天晚饭后漏服率较上旬上升18个百分点，且与周末强相关……（仅作假设，建议核查作息）。
-        citations:
-          type: array
-          description: 引用的结构化数据锚点（表#id），便于溯源，非结论
-          items: { type: string }
-          example: ['med_record#rec-123', 'alarm#a-5001', 'env_sample#s-9001']
-        disclaimer:
-          type: string
-          example: 本分析仅供参考，用药与设备调整请由监护人 / 医生决策。
+          maxLength: 1000
 
-    InsightScheduleRequest:
+    ChatRequest:
       type: object
-      properties:
-        enabled:
-          type: boolean
-          description: 是否开启周期洞察
-          example: true
-        cadence:
-          type: string
-          enum: [DAILY, WEEKLY]
-          default: DAILY
-          description: 生成节奏
-
-    InsightScheduleResponse:
-      type: object
-      required: [elderId, enabled, cadence]
+      required: [elderId, question]
       properties:
         elderId:
           type: string
           example: u-1001
-        enabled:
-          type: boolean
-          example: true
-        cadence:
+        question:
           type: string
-          enum: [DAILY, WEEKLY]
-          example: WEEKLY
+          maxLength: 500
+          example: 这个药是治什么的？
+        medicineIds:
+          type: array
+          description: 可选；限定问题涉及的药品档案范围
+          items: { type: string }
+          example: [m-206]
+        range:
+          $ref: '#/components/schemas/ChatRange'
+        history:
+          type: array
+          description: 最近对话（客户端携带，最多 10 条）
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+
+    Citation:
+      type: object
+      description: 引用来源；type=LOCAL/WEB（本地锚点或联网检索）
+      properties:
+        type:
+          type: string
+          example: MEDICINE
+        id:
+          type: string
+          example: m-206
+        label:
+          type: string
+          example: 药品档案
+        url:
+          type: string
+          description: 联网检索结果的原文链接；本地引用为空
+          example: ''
+
+    ChartSpec:
+      type: object
+      description: 结构化图表规格；客户端自绘，不渲染 HTML/SVG
+      properties:
+        type:
+          type: string
+          enum: [adherence-trend, env-trend, alarm-distribution]
+        title:
+          type: string
+          example: 每日服药次数
+        series:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+                example: 服药次数
+              points:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    x:
+                      type: string
+                      example: '2026-12-01'
+                    y:
+                      type: number
+                      example: 3
+
+    ChatResponse:
+      type: object
+      required: [answer, citations, charts, disclaimer]
+      properties:
+        answer:
+          type: string
+          description: 自然语言回答（支持 Markdown 安全子集）
+          example: 该药主要用于缓解相关症状，请遵医嘱。
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Citation'
+        charts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChartSpec'
+        disclaimer:
+          type: string
+          example: 本回答由 AI 生成，仅供参考，用药与设备调整请由监护人 / 医生决策。
+
+    TranscribeResponse:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          description: 识别出的文字（未落库，由用户在输入框确认后再发送）
+          example: 这个药是治什么的？
 
     LlmConfigRequest:
       type: object
@@ -475,11 +501,12 @@ components:
           example: true
         insightEnabled:
           type: boolean
-          description: 周期洞察开关
+          description: 历史周期洞察开关字段；**保留兼容，问答功能不读不写**
           example: false
         insightCadence:
           type: string
           enum: [DAILY, WEEKLY]
+          description: 历史周期节奏字段；**保留兼容，问答功能不读不写**
           example: DAILY
 
     LlmConfigTestResponse:

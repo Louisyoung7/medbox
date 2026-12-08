@@ -21,7 +21,7 @@
 ## 2. 消息帧结构
 
 ```json
-{ "type":"ALARM|DEVICE_STATUS|REMINDER|PLAN_SYNC|AI_STREAM|AI_INSIGHT|PONG|RESYNC",
+{ "type":"ALARM|DEVICE_STATUS|REMINDER|PLAN_SYNC|AI_STREAM|PONG|RESYNC",
   "id":"evt-9a1c",           // evt- + 单调递增序号的十六进制，用于断线补推
   "topic":"elder:e-1001",
   "ts":1759474520000,        // epoch **毫秒**（与 REST 响应体 R.timestamp 的秒不同）
@@ -38,8 +38,7 @@
 | ALARM | 后端生成漏服/环境告警 | alarmId, type, level(`INFO`/`WARN`/`CRITICAL`), message, elderId |
 | DEVICE_STATUS | 设备在线/离线（订阅 retained status） | deviceId, online |
 | REMINDER | 临近服药计划提醒（可选，监护端提醒） | planId, planTime, **cellNo**（格号 1/2/3，不含药品信息） |
-| AI_STREAM | AI 流式回答分片（**本期不使用**：按需洞察的流式统一走 HTTP SSE，见文档 05 第 2.2 章） | sessionId, delta |
-| AI_INSIGHT | 周期洞察推送（系统定时生成的 COMPREHENSIVE 洞察，详见文档 05 第 2.3 章） | insightId, elderId, type, content, citations, disclaimer |
+| AI_STREAM | AI 流式回答分片（**不使用**：AI 问答流式统一走 HTTP SSE，见文档 05 §2.2） | sessionId, delta |
 | RESYNC | 补推窗口已过期，客户端应改走 REST 拉全量 | `reason=WINDOW_EXPIRED`、`latestEventId` |
 | PLAN_SYNC | 服药计划同步状态在设备回执结算后落库（含手动同步触发的回执） | planId, elderId, syncState（`SYNCED_TO_DEVICE` / `SYNC_FAILED`） |
 
@@ -79,9 +78,9 @@
 
 | 项 | 约定 |
 |----|------|
-| 触发帧 | 仅 `ALARM`（4 种 type：MISS / ENV / DEVICE_OFFLINE / DEVICE_FAULT）与 `REMINDER`；其余帧（`DEVICE_STATUS` / `PLAN_SYNC` / `AI_INSIGHT` / `PONG` / `RESYNC`）不发系统通知 |
+| 触发帧 | 仅 `ALARM`（4 种 type：MISS / ENV / DEVICE_OFFLINE / DEVICE_FAULT）与 `REMINDER`；其余帧（`DEVICE_STATUS` / `PLAN_SYNC` / `AI_STREAM` / `PONG` / `RESYNC`）不发系统通知 |
 | 实现 | Android App 用本地通知 `uni.createPushMessage`（`src/utils/notify.js`），`manifest.json` 启用 Push 模块；**不走云端推送**（无公网、无 cid），断网时收到 WS 帧仍可生成通知 |
-| 订阅挂载位置 | 系统通知 + 未读角标的 `onEvent` 订阅必须在 **JS 层单例模块**（`src/store/realtime.js`，由 `App.vue` 的 `onLaunch` 调用），**不要挂在 `App.vue` 的 `<template>` 组件里** —— uni-app App-PLUS 端不渲染 App.vue 的 template，组件不会 `mounted`，订阅不会注册（帧到了也不发通知）；应用内自绘弹窗组件（`AlarmRealtime.vue` / `AiInsightRealtime.vue`）同理必须挂在**真实页面**（如首页 `pages/index`）|
+| 订阅挂载位置 | 系统通知 + 未读角标的 `onEvent` 订阅必须在 **JS 层单例模块**（`src/store/realtime.js`，由 `App.vue` 的 `onLaunch` 调用），**不要挂在 `App.vue` 的 `<template>` 组件里** —— uni-app App-PLUS 端不渲染 App.vue 的 template，组件不会 `mounted`，订阅不会注册（帧到了也不发通知）；应用内自绘弹窗组件（`AlarmRealtime.vue`）同理必须挂在**真实页面**（如首页 `pages/index`）|
 | 弹窗并存 | 前台：应用内自绘弹窗（`AlarmRealtime.vue`）+ 系统通知栏**各一条**（即时反馈 + 留痕）；后台/锁屏：仅系统通知栏；进程被杀：无法接收（局域网架构限制）。两者各订阅一次、职责分离（JS 层管通知/角标，组件管弹窗 UI），不重复发通知 |
 | 通知内容 | `ALARM`：标题按 type 映射（用药告警 / 环境告警 / 设备告警 / 设备故障）+ 级别，正文用后端 `payload.message`（MISS 只提格号与时间，不含药品信息）；`REMINDER`：标题「服药提醒」，正文只提格号与时间 |
 | 覆盖策略 | `ALARM` 多条并存（`cover:false`）；`REMINDER` 连续覆盖上一条（`cover:true`），避免刷屏 |

@@ -318,7 +318,7 @@ async function waitReady() {
     check('历史未知设备 → 40301', (await call('GET', `/env/history?deviceId=BOXA9999&from=${from7}&to=${toNow}`, { token: gw.token })).code === 40301)
     check('历史未登录 → 40101', (await call('GET', `/env/history?deviceId=BOXA1001&from=${from7}&to=${toNow}`)).code === 40101)
 
-    console.log('== AI 洞察层（05 第 2 章；feat/mp-ai-insight） ==')
+    console.log('== AI 问答助手（spec 11；dev/app-ai-chat） ==')
     // 流式消费辅助：fetch 读取分块响应，逐行解析 {type:delta}/{type:done} 帧，或错误 JSON
     async function streamCall(apiPath, body, token) {
       const res = await fetch(BASE + apiPath, {
@@ -355,34 +355,34 @@ async function waitReady() {
         code: 0,
         content,
         citations: done ? done.citations : [],
+        charts: done ? done.charts : [],
         disclaimer: done ? done.disclaimer : '',
       }
     }
-    const aiBody = (elderId, type, days) => ({
+    const aiBody = (elderId, question, days) => ({
       elderId,
-      type,
+      question,
       range: { from: iso(new Date(now.getTime() - days * 86400000)), to: iso(now) },
     })
-    const aiHappy = await call('POST', '/ai/insight', { token: gw.token, body: aiBody('u-1001', 'COMPREHENSIVE', 14) })
-    check('AI 同步洞察 u-1001 200 且 content/citations/disclaimer', aiHappy.code === 0 && typeof aiHappy.data.content === 'string' && aiHappy.data.content.length > 0 && Array.isArray(aiHappy.data.citations) && typeof aiHappy.data.disclaimer === 'string')
-    check('AI 同步五维度均 200（STOCK 维度已下线）', (await call('POST', '/ai/insight', { token: gw.token, body: aiBody('u-1001', 'ADHERENCE', 7) })).code === 0 && (await call('POST', '/ai/insight', { token: gw.token, body: aiBody('u-1001', 'ENV_CORRELATION', 7) })).code === 0 && (await call('POST', '/ai/insight', { token: gw.token, body: aiBody('u-1001', 'TREND', 7) })).code === 0 && (await call('POST', '/ai/insight', { token: gw.token, body: aiBody('u-1001', 'MEDICATION_SAFETY', 7) })).code === 0)
-    const medInsight = await call('POST', '/ai/insight', { token: gw.token, body: aiBody('u-1001', 'MEDICATION_SAFETY', 7) })
-    check('AI 用药安全 citations 指向药品档案', medInsight.code === 0 && medInsight.data.citations.length > 0 && medInsight.data.citations.every((c) => c.startsWith('medicine#')))
-    check('AI 未配 Key（u-1002） → 50310', (await call('POST', '/ai/insight', { token: gw.token, body: aiBody('u-1002', 'COMPREHENSIVE', 7) })).code === 50310)
-    check('AI 跨度 >30 天 → 40001', (await call('POST', '/ai/insight', { token: gw.token, body: { elderId: 'u-1001', type: 'COMPREHENSIVE', range: { from: iso(new Date(now.getTime() - 31 * 86400000)), to: iso(now) } } })).code === 40001)
-    check('AI 缺 elderId → 40001', (await call('POST', '/ai/insight', { token: gw.token, body: { type: 'COMPREHENSIVE', range: { from: iso(new Date(now.getTime() - 7 * 86400000)), to: iso(now) } } })).code === 40001)
-    check('AI 未登录 → 40101', (await call('POST', '/ai/insight', { body: aiBody('u-1001', 'COMPREHENSIVE', 7) })).code === 40101)
-    check('AI 老人跨看他人(u-1002) → 40301', (await call('POST', '/ai/insight', { token: elder.token, body: aiBody('u-1002', 'COMPREHENSIVE', 7) })).code === 40301)
-    const aiStream = await streamCall('/ai/insight/stream', aiBody('u-1001', 'COMPREHENSIVE', 14), gw.token)
-    check('AI 流式逐字：delta 拼接 content 非空 + done 带 citations/disclaimer', aiStream.code === 0 && aiStream.content.length > 0 && Array.isArray(aiStream.citations) && typeof aiStream.disclaimer === 'string')
-    const aiStreamNoKey = await streamCall('/ai/insight/stream', aiBody('u-1002', 'COMPREHENSIVE', 7), gw.token)
+    const aiHappy = await call('POST', '/ai/chat', { token: gw.token, body: aiBody('u-1001', '这个药治什么？', 14) })
+    check('AI 同步问答 u-1001 200 且 answer/citations/charts/disclaimer', aiHappy.code === 0 && typeof aiHappy.data.answer === 'string' && aiHappy.data.answer.length > 0 && Array.isArray(aiHappy.data.citations) && Array.isArray(aiHappy.data.charts) && typeof aiHappy.data.disclaimer === 'string')
+    const medChat = await call('POST', '/ai/chat', { token: gw.token, body: aiBody('u-1001', '这两种药能一起吃吗？', 7) })
+    check('AI 用药安全 citations 指向药品档案', medChat.code === 0 && medChat.data.citations.length > 0 && medChat.data.citations.every((c) => c.type === 'MEDICINE'))
+    const adherenceChat = await call('POST', '/ai/chat', { token: gw.token, body: aiBody('u-1001', '我最近服药情况怎么样？', 7) })
+    check('AI 服药情况返回 adherence-trend 图表', adherenceChat.code === 0 && adherenceChat.data.charts.length > 0 && adherenceChat.data.charts[0].type === 'adherence-trend')
+    check('AI 未配 Key（u-1002） → 50310', (await call('POST', '/ai/chat', { token: gw.token, body: aiBody('u-1002', '你好', 7) })).code === 50310)
+    check('AI question 为空 → 40001', (await call('POST', '/ai/chat', { token: gw.token, body: aiBody('u-1001', '', 7) })).code === 40001)
+    check('AI 跨度 >90 天 → 40001', (await call('POST', '/ai/chat', { token: gw.token, body: { elderId: 'u-1001', question: '你好', range: { from: iso(new Date(now.getTime() - 91 * 86400000)), to: iso(now) } } })).code === 40001)
+    check('AI 缺 elderId → 40001', (await call('POST', '/ai/chat', { token: gw.token, body: { question: '你好' } })).code === 40001)
+    check('AI 未登录 → 40101', (await call('POST', '/ai/chat', { body: aiBody('u-1001', '你好', 7) })).code === 40101)
+    check('AI 老人跨看他人(u-1002) → 40301', (await call('POST', '/ai/chat', { token: elder.token, body: aiBody('u-1002', '你好', 7) })).code === 40301)
+    const aiStream = await streamCall('/ai/chat/stream', aiBody('u-1001', '我最近服药情况怎么样？', 14), gw.token)
+    check('AI 流式逐字：delta 拼接 answer 非空 + done 带 citations/charts/disclaimer', aiStream.code === 0 && aiStream.content.length > 0 && Array.isArray(aiStream.citations) && Array.isArray(aiStream.charts) && typeof aiStream.disclaimer === 'string')
+    const aiStreamNoKey = await streamCall('/ai/chat/stream', aiBody('u-1002', '你好', 7), gw.token)
     check('AI 流式未配 Key → 50310', aiStreamNoKey.code === 50310)
-    const aiSched = await call('GET', '/ai/insight/schedule?elderId=u-1001', { token: gw.token })
-    check('AI 周期洞察查询 200（默认关闭/每日）', aiSched.code === 0 && aiSched.data.enabled === false && aiSched.data.cadence === 'DAILY')
-    const aiSchedPut = await call('PUT', '/ai/insight/schedule?elderId=u-1001', { token: gw.token, body: { enabled: true, cadence: 'WEEKLY' } })
-    check('AI 周期洞察设置（监护人） 200 且回显 WEEKLY', aiSchedPut.code === 0 && aiSchedPut.data.enabled === true && aiSchedPut.data.cadence === 'WEEKLY')
-    check('AI 周期洞察老人 PUT → 40301', (await call('PUT', '/ai/insight/schedule?elderId=u-1001', { token: elder.token, body: { enabled: true, cadence: 'WEEKLY' } })).code === 40301)
-    await call('PUT', '/ai/insight/schedule?elderId=u-1001', { token: gw.token, body: { enabled: false, cadence: 'DAILY' } }) // 复位
+    const aiTrans = await call('POST', '/ai/transcribe?elderId=u-1001', { token: gw.token })
+    check('AI 语音转写 200 且返回 text', aiTrans.code === 0 && typeof aiTrans.data.text === 'string' && aiTrans.data.text.length > 0)
+    check('AI 语音转写越权 → 40301', (await call('POST', '/ai/transcribe?elderId=u-1002', { token: elder.token })).code === 40301)
 
     console.log('== AI Key 配置（05 第 2.1 章 FP-8；feat/mp-ai-config） ==')
     const aiCfgGetInit = await call('GET', '/ai/config?elderId=u-1001', { token: gw.token })
