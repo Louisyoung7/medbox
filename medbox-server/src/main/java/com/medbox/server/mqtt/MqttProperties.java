@@ -59,6 +59,14 @@ public class MqttProperties {
     /** 去重记录保留天数（只要覆盖设备的重发窗口）。 */
     private long dedupRetentionDays = 7L;
 
+    /**
+     * 去重判定窗口（秒）：窗口内的同 {@code msgId} 视为重发丢弃；早于窗口的重号则接管。
+     *
+     * <p>设备重启后固件序号会归零，若仍按 7 天判断，重启后的上行会被永久当作重复丢弃。
+     * 默认 300 秒远大于 QoS1 重发间隔（秒级），不影响正常去重。
+     */
+    private long dedupWindowSeconds = 300L;
+
     public boolean isEnabled() {
         return enabled;
     }
@@ -177,5 +185,13 @@ public class MqttProperties {
 
     public void setDedupRetentionDays(long dedupRetentionDays) {
         this.dedupRetentionDays = dedupRetentionDays;
+    }
+
+    public long getDedupWindowSeconds() {
+        return dedupWindowSeconds;
+    }
+
+    public void setDedupWindowSeconds(long dedupWindowSeconds) {
+        this.dedupWindowSeconds = dedupWindowSeconds;
     }
 }
