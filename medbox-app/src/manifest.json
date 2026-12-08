@@ -79,7 +79,9 @@
                     "<uses-feature android:name=\"android.hardware.camera\"/>",
                     "<uses-permission android:name=\"android.permission.WRITE_SETTINGS\"/>",
                     /* Android 13+ 通知权限：漏服 / 提醒类本地通知需要 */
-                    "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/>"
+                    "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/>",
+                    /* AI 问答语音输入：长按录音后转文字（spec 11 §7） */
+                    "<uses-permission android:name=\"android.permission.RECORD_AUDIO\"/>"
                 ]
             },
             /* ios打包配置 */

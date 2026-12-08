@@ -15,7 +15,6 @@ export const WS_EVENT = {
   REMINDER: 'REMINDER',
   PLAN_SYNC: 'PLAN_SYNC',
   AI_STREAM: 'AI_STREAM',
-  AI_INSIGHT: 'AI_INSIGHT',
   PONG: 'PONG',
   RESYNC: 'RESYNC',
 }
@@ -26,7 +25,6 @@ const BUSINESS_TYPES = [
   WS_EVENT.DEVICE_STATUS,
   WS_EVENT.REMINDER,
   WS_EVENT.PLAN_SYNC,
-  WS_EVENT.AI_INSIGHT,
 ]
 
 /** 固定格位中文标签（1 早间 / 2 午间 / 3 晚间）。 */
@@ -94,8 +92,6 @@ export function describeFrame(frame) {
     }
     case WS_EVENT.PLAN_SYNC:
       return payload.syncState === 'SYNC_FAILED' ? '服药计划同步失败' : '服药计划已同步到设备'
-    case WS_EVENT.AI_INSIGHT:
-      return 'AI 健康洞察已更新'
     case WS_EVENT.RESYNC:
       return '离线期间事件已过期，请刷新列表'
     case WS_EVENT.PONG:

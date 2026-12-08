@@ -42,10 +42,9 @@ npm run test:all    # 单元测试（vitest）+ 端到端（mock）+ 契约（mo
 - `GET /plans/{id}/next-doses`（未来待服时间线，按格展开；**响应 `data` 为裸数组**，与真后端 `R<List>` 一致；`days` 默认 7 上限 60，越界 → **40001**；`scheduledTimeLocal` 按设备本地墙钟（Mock 用本地日期）；停用计划返回空；每条含 `cellNo`，**不含药品信息**；未知计划与无权同码 **40301**（防枚举）；权限同计划：越权 → **40301**、PENDING → **40302**、未登录 → **40101**）
 - `GET /env/realtime`（最新温湿光读数，按主控 `deviceId` 合并最新非空读数；`deviceId` 必填、无 `sensorId`；`requireDevice(deviceId, READ_ENV)`，越权 / 不存在 → **40301**、`deviceId` 缺 → **40001**、未登录 → **40101**）
 - `GET /env/history`（历史曲线；`deviceId` 必填、`from`/`to` 必填（ISO-8601 UTC，含端点）、`interval` 可选（分钟 1~1440，分桶 `avg()` 聚合，缺省返回原始有序点）；统一按 `env_sample.device_id = deviceId` 查询；`from`/`to` 缺省 / `from>to` / `interval` 越界 / 跨度 >30 天 → **40001**；权限同实时 → **40301**/**40101**）
-- `POST /ai/insight`（`feat/mp-ai-insight`：按需洞察同步，05 第 2.2 章；`body`：`{elderId, type, range{from,to}, deviceId?}`，`type` ∈ `ADHERENCE/ENV_CORRELATION/TREND/COMPREHENSIVE`；`requireElder`，缺 `elderId` → **40001**、越权/他人 → **40301**、PENDING → **40302**、未登录 → **40101**、`range` 跨度 >30 天 → **40001**；未配 LLM Key（05 第 2.1，`llm_config` 未启用）→ **50310**；响应 `{elderId,type,range,content,citations[],disclaimer}`，不落库、仅供参考）
-- `POST /ai/insight/stream`（同契约的**流式**版：SSE `text/event-stream`，逐帧 `data: {"type":"delta","content":"…"}` 累计文本，收尾 `data: {"type":"done","citations":[…],"disclaimer":"…"}`（`data:` 前缀 + 空行分隔，与真后端 `SseEmitter` 对齐）；未配 Key 时直接返回 **50310** 错误 JSON，前端按整段错误解析）
-- `GET /ai/insight/schedule?elderId=`（周期洞察设置查询，05 第 2.3 章；`requireElder`；默认 `{enabled:false,cadence:"DAILY"}`）
-- `PUT /ai/insight/schedule?elderId=`（周期洞察开关 + 节奏，`cadence` ∈ `DAILY/WEEKLY`；**仅 GUARDIAN** 可写，老人写 → **40301**）
+- `POST /ai/chat`（`dev/app-ai-chat`：AI 问答同步；`body`：`{elderId, question, medicineIds?, range{from,to}, history?}`；`requireElder`，缺 `elderId`/`question` → **40001**、越权/他人 → **40301**、PENDING → **40302**、未登录 → **40101**、`range` 跨度 >90 天 → **40001**；未配 LLM Key → **50310**；响应 `{answer,citations[],charts[],disclaimer}`，不落库、仅供参考）
+- `POST /ai/chat/stream`（同契约的**流式**版：SSE `text/event-stream`，逐帧 `data: {"type":"delta","content":"…"}` 累计文本，收尾 `data: {"type":"done","citations":[…],"charts":[…],"disclaimer":"…"}`（`data:` 前缀 + 空行分隔，与真后端 `SseEmitter` 对齐）；未配 Key 时直接返回 **50310** 错误 JSON，前端按整段错误解析）
+- `POST /ai/transcribe?elderId=`（语音转写；multipart 录音上传，Mock 不解析文件内容、直接回 `{text}`；`requireElder`，未配 Key → **50310**）
 - `GET /ai/config?elderId=`（AI Key 配置查询，05 第 2.1 章 FP-8；`requireElder`；**脱敏回显** `apiKeyMask`，**绝不回显明文**，无配置返回空 `apiKeyMask` + `enabled:false`）
 - `PUT /ai/config?elderId=`（AI Key 配置保存，`body`：`{provider,apiKey,model,baseUrl,enabled}`，**仅 GUARDIAN** 写；`provider`/`baseUrl`(http(s)://)/`model` 必填 → **40001**，老人 → **40301**；`apiKey` 仅当提供时更新，便于只改开关/地址；响应只回 `apiKeyMask`）
 - `POST /ai/config/test?elderId=`（连通测试，**仅 GUARDIAN** 写；**不真正出网**，按 Key 格式（`sk-` 开头且长度足够）模拟成功 / 失败，优先用本次提交的候选 Key 否则用已保存配置）
@@ -76,8 +75,8 @@ npm run test:all    # 单元测试（vitest）+ 端到端（mock）+ 契约（mo
 - 设备命令与事件（feat/mp-device-extra）：张伟（监护人）进 BOXA1001 详情 →「远程控制」卡可点 蜂鸣/解锁/校准/重启，下发后显示"下发中"并在事件列表落一条 COMMAND 成功事件；切到离线设备 BOXA1002 下发 → 提示"设备离线，无法下发"（40901）；张桂英（老人）无「远程控制」卡（WRITE_DEVICE 仅监护人）；「设备事件」卡与事件全量页可读 上线/离线/设备异常（FAULT）/控制命令 流水（Mock 播种了 门超时/硬件故障 两条异常）
 - 告警（feat/mp-alarm）：张伟（监护人）首页「告警」卡显示未读数 → 进告警列表（u-1001 共 4 条，3 未读），可按类型/已读筛选、上拉加载；点未读项进详情 →「标记已读」后未读数 -1；「处理/确认」按钮仅监护人可见（张桂英点 → 40301）；张桂英（老人）登录也能看自己告警列表但无处理按钮；进「告警设置」（仅监护台，老人不可见）改 提前期/环境上限 后保存，再查回显合并结果（老人保存 → 40301）
 - 环境监测（feat/mp-env）：张伟进 BOXA1001 详情 →「环境监测」卡进环境监测页 → 实时三卡（温度/湿度/光照）显示当前值，对照告警设置里的环境阈值区间做超标高亮（偏高红 / 偏低蓝）；历史曲线选「近1天/近7天/近30天」「原始/10分钟/1小时/1天」「全部/温湿度/光照」组合，折线随筛选重绘（自绘 canvas，温/湿/光各一段独立缩放、阈值虚线标示合规区）；切到「全部」时三指标同时画、切「光照」时只剩光照一条；时间跨度选超过 30 天 → 40001（前端不暴露该选项，Mock 兜底）；张桂英（老人）也能看（READ_ENV 全角色）
-- AI 健康洞察（feat/mp-ai-insight）：张伟「我的」页 →「AI 健康洞察」卡进洞察页 → 选维度（漏服/环境关联/趋势/综合）→ 选时间范围（近7/14/30天）→「生成洞察」→ 文本**逐字流式**出现（SSE 逐帧），结尾展开 citations 引用锚点 + disclaimer 横幅；老人张桂英也能进（只鉴权）；切到监护人才可见的「周期洞察」开关 + 每日/每周 → 保存即时回显；给未配 Key 的老人（u-1002）生成 → 提示"AI 助手暂未开通"（50310）；张桂英尝试改周期洞察 → 40301
-- AI 大模型配置（feat/mp-ai-config）：张伟「我的」页 →「AI 健康洞察」卡进洞察页 → 监护人区「配置 AI Key」按钮 → 进配置页（老人无此入口，RoleGate 隐藏）；进页自动 GET 回填（已配时只展示脱敏 `sk****abcd`，不展示明文）→ 填 provider/baseUrl/model/apiKey →「连通测试」（Mock 不真正出网，Key 格式合法即成功）→「保存」（PUT 只回 `apiKeyMask`，明文不留存）→ 保存后展示脱敏值；「清除配置」二次确认后 DELETE 回落未配置；张桂英无入口、即便直调写操作 → 40301
+- AI 问答助手（dev/app-ai-chat）：张伟「我的」页 →「AI 问答助手」卡进聊天页 → 空状态点推荐问题（如"这个药治什么？"、"我最近服药情况怎么样？"）→ 文本**逐字流式**出现（SSE 逐帧），助手消息含 Markdown、图表卡片（服药情况）、citations 引用来源与不可折叠 disclaimer；长按说话（App 端）→ 转文字填入输入框 → 用户确认后发送；给未配 Key 的老人（u-1002）提问 → 提示"AI 助手暂未开通"（50310）
+- AI 大模型配置（feat/mp-ai-config）：张伟「我的」页 →「AI 问答助手」卡进聊天页 → 顶栏左侧设置入口 → 进配置页（老人无写权限）；进页自动 GET 回填（已配时只展示脱敏 `sk****abcd`，不展示明文）→ 填 provider/baseUrl/model/apiKey →「连通测试」（Mock 不真正出网，Key 格式合法即成功）→「保存」（PUT 只回 `apiKeyMask`，明文不留存）→ 保存后展示脱敏值；「清除配置」二次确认后 DELETE 回落未配置；张桂英即便直调写操作 → 40301
 
 ## 测试辅助
 

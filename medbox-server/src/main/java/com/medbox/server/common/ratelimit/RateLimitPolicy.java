@@ -25,8 +25,8 @@ public enum RateLimitPolicy {
 
     LOGIN("auth-login", "POST", List.of("/api/v1/auth/login"),
             KeySource.IP, 10, 60),
-    AI_INSIGHT("ai-insight", "POST",
-            List.of("/api/v1/ai/insight", "/api/v1/ai/insight/stream"),
+    AI_CHAT("ai-chat", "POST",
+            List.of("/api/v1/ai/chat", "/api/v1/ai/chat/stream"),
             KeySource.USER, 10, 60),
     DEVICE_COMMAND("device-command", "POST",
             List.of("/api/v1/devices/{deviceId}/commands"),

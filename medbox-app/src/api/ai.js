@@ -1,17 +1,12 @@
 /**
- * AI 洞察层请求出口（对应 medbox-spec/05 第 2 章；feat/mp-ai-insight）。
+ * AI 问答助手请求出口（对应 medbox-spec/11；dev/app-ai-chat）。
  *
- * <p>**同步接口**（按需洞察 / 周期洞察）直接走 `request()` —— 自动拼 `BASE_URL`、注入
- * `Authorization: Bearer`、`POST` 自动带 `X-Request-Id`、按 02 的 1.2 分流错误码
- * （50310 AI 不可用 / 40001 参数 / 40301 权限），页面只 `catch` 按 `code` 细分。
- *
- * <p>**流式接口**（长洞察逐字）`request.js` 不支持分块读取，本文件自研封装：
+ * <p>**同步接口**（`POST /ai/chat`）直接走 `request()`。
+ * <p>**流式接口**（`POST /ai/chat/stream`）`request.js` 不支持分块读取，本文件自研封装：
  * H5 用浏览器 `fetch` 的 `ReadableStream`；App 用 `plus.net.XMLHttpRequest` 的 `readyState=3`
  * 递增 `responseText`。两条链路都把文本切成 JSON 帧，纯帧逻辑由 `utils/ai.js` 的
- * {@link applyInsightFrame} 收敛。传输不可用或首个字到达前失败时，自动降级为同步
- * `POST /ai/insight`（一次性返回）。**不引第三方流式库**。
- *
- * <p>后端已落地，字段按 05 契约对齐；展示层仍做容错（见 `utils/ai.js` 的 `parseInsight`）。
+ * {@link applyChatFrame} 收敛。传输不可用或首个字到达前失败时，自动降级为同步
+ * `POST /ai/chat`。**不引第三方流式库**。
  */
 
 import { BASE_URL } from '@/config/index.js'
@@ -19,10 +14,10 @@ import { getAccessToken } from '@/store/token.js'
 import { request } from '@/api/request.js'
 import { ApiError, CODE, messageOf } from '@/utils/error.js'
 import {
-  buildInsightPayload,
-  parseInsight,
-  applyInsightFrame,
-  initialState,
+  buildChatPayload,
+  parseChat,
+  applyChatFrame,
+  initialChatState,
   parseLlmConfig,
 } from '@/utils/ai.js'
 
@@ -43,51 +38,63 @@ function streamHeaders() {
 }
 
 /**
- * 同步生成洞察（降级 / 单测 / 短洞察用）：`POST /ai/insight`。
+ * 语音转文字：`POST /ai/transcribe`（multipart）。只回文本，由用户在输入框确认后再发送。
  *
- * @param {Object} args `{elderId, type, rangeDays, deviceId, now}`
- * @param {Object} [options] 透传 `request`（如 `{silent:true}`）
- * @returns {Promise<Object>} `parseInsight` 后的洞察对象
+ * @param {{elderId:string, filePath:string}} args
+ * @returns {Promise<string>} 识别出的文字
+ * @throws {ApiError} 40001 / 40301 / 50310 / 网络
+ */
+export function transcribeAudio({ elderId, filePath } = {}) {
+  return new Promise((resolve, reject) => {
+    if (!elderId || !filePath) {
+      reject(new ApiError({ code: CODE.BAD_REQUEST, message: '缺少录音参数' }))
+      return
+    }
+    const header = streamHeaders()
+    delete header['Content-Type'] // uni.uploadFile 自行设置 multipart/form-data 边界
+    uni.uploadFile({
+      url: aiUrl(`/ai/transcribe?elderId=${encodeURIComponent(elderId)}`),
+      filePath,
+      name: 'file',
+      header,
+      success: (res) => {
+        let body = null
+        try {
+          body = typeof res.data === 'string' ? JSON.parse(res.data) : res.data
+        } catch (e) {
+          body = null
+        }
+        if (body && body.code === 0 && body.data && typeof body.data.text === 'string') {
+          resolve(body.data.text)
+          return
+        }
+        reject(new ApiError({
+          code: body && typeof body.code === 'number' ? body.code : CODE.INTERNAL_ERROR,
+          message: (body && body.message) || '语音转文字失败，请重试',
+        }))
+      },
+      fail: () => reject(new ApiError({ code: -1, message: messageOf(-1) })),
+    })
+  })
+}
+
+/**
+ * 同步问答（降级 / 单测用）：`POST /ai/chat`。
+ *
+ * @param {Object} args `{elderId, question, history?, medicineIds?}`
+ * @param {Object} [options] 透传 `request`
+ * @returns {Promise<Object>} `parseChat` 后的问答对象
  * @throws {ApiError} 50310 / 40001 / 40301 / 网络
  */
-export function requestInsight(args, options = {}) {
-  const payload = buildInsightPayload(args)
+export function requestChat(args, options = {}) {
+  const payload = buildChatPayload(args)
   return request({
-    url: '/ai/insight',
+    url: '/ai/chat',
     method: 'POST',
     data: payload,
     silent: true,
     ...options,
-  }).then(parseInsight)
-}
-
-/**
- * 查询周期洞察设置：`GET /ai/insight/schedule?elderId=`。
- * @param {{elderId:string}} query
- * @returns {Promise<Object>} `{ elderId, enabled, cadence }`（缺字段容错由页面兜底）
- */
-export function getInsightSchedule({ elderId }) {
-  return request({
-    url: '/ai/insight/schedule',
-    method: 'GET',
-    params: { elderId },
-    silent: true,
-  }).then((data) => data || {})
-}
-
-/**
- * 调整周期洞察开关与节奏（仅监护人）：`PUT /ai/insight/schedule?elderId=`。
- * @param {{elderId:string, cadence:string}} payload `cadence` 为 `DAILY` / `WEEKLY`（与后端字段一致）
- * @returns {Promise<Object>} 更新后的设置
- */
-export function putInsightSchedule({ elderId, cadence }) {
-  return request({
-    url: '/ai/insight/schedule',
-    method: 'PUT',
-    params: { elderId },
-    data: { cadence },
-    silent: true,
-  }).then((data) => data || {})
+  }).then(parseChat)
 }
 
 /**
@@ -225,7 +232,7 @@ function h5Transport(payload, handlers) {
   ;(async () => {
     let res
     try {
-      res = await fetch(aiUrl('/ai/insight/stream'), {
+      res = await fetch(aiUrl('/ai/chat/stream'), {
         method: 'POST',
         headers: streamHeaders(),
         body: JSON.stringify(payload),
@@ -247,7 +254,7 @@ function h5Transport(payload, handlers) {
     const reader = res.body.getReader()
     const decoder = new TextDecoder('utf-8')
     let buffer = ''
-    let state = initialState()
+    let state = initialChatState()
     try {
       for (;;) {
         const { done, value } = await reader.read()
@@ -257,11 +264,11 @@ function h5Transport(payload, handlers) {
         buffer = rest
         for (const fr of frames) {
           if (fr.type === 'delta') {
-            state = applyInsightFrame(state, fr)
+            state = applyChatFrame(state, fr)
             onDelta(fr.content || '')
           } else if (fr.type === 'done') {
-            state = applyInsightFrame(state, fr)
-            onDone(parseInsight(state))
+            state = applyChatFrame(state, fr)
+            onDone(parseChat(state))
           }
         }
       }
@@ -316,7 +323,7 @@ function appTransport(payload, handlers) {
 
   let consumed = 0
   let buffer = ''
-  let state = initialState()
+  let state = initialChatState()
   let completed = false
   let deltaCount = 0
   let settled = false
@@ -335,12 +342,12 @@ function appTransport(payload, handlers) {
     for (const fr of frames) {
       if (fr.type === 'delta') {
         deltaCount += 1
-        state = applyInsightFrame(state, fr)
+        state = applyChatFrame(state, fr)
         onDelta(fr.content || '')
       } else if (fr.type === 'done' && !completed) {
         completed = true
-        state = applyInsightFrame(state, fr)
-        onDone(parseInsight(state))
+        state = applyChatFrame(state, fr)
+        onDone(parseChat(state))
       }
     }
   }
@@ -373,7 +380,7 @@ function appTransport(payload, handlers) {
         // 服务端正常结束却没发 done 帧：有内容就按当前状态收尾，没内容视为失败
         if (deltaCount > 0) {
           settled = true
-          onDone(parseInsight(state))
+          onDone(parseChat(state))
         } else {
           fail(new ApiError({ code: -1, message: messageOf(-1) }))
         }
@@ -396,7 +403,7 @@ function appTransport(payload, handlers) {
   }
   xhr.onerror = () => fail(new ApiError({ code: -1, message: messageOf(-1) }))
 
-  xhr.open('POST', aiUrl('/ai/insight/stream'))
+  xhr.open('POST', aiUrl('/ai/chat/stream'))
   const headers = streamHeaders()
   Object.keys(headers).forEach((k) => xhr.setRequestHeader(k, headers[k]))
   xhr.send(JSON.stringify(payload))
@@ -410,14 +417,14 @@ function appTransport(payload, handlers) {
 }
 
 /**
- * 非流式降级：直接 `POST /ai/insight`，一次性把完整洞察交给 `onDone`。
+ * 非流式降级：直接 `POST /ai/chat`，一次性把完整回答交给 `onDone`。
  * 传输不可用、或首个 `delta` 到达前就失败时使用（已输出部分内容则不再降级，避免重复生成）。
  */
-function fallbackInsight(args, handlers) {
+function fallbackChat(args, handlers) {
   let cancelled = false
-  requestInsight(args).then(
-    (insight) => {
-      if (!cancelled && handlers.onDone) handlers.onDone(insight)
+  requestChat(args).then(
+    (chat) => {
+      if (!cancelled && handlers.onDone) handlers.onDone(chat)
     },
     (err) => {
       if (!cancelled && handlers.onError) handlers.onError(err)
@@ -431,25 +438,25 @@ function fallbackInsight(args, handlers) {
 }
 
 /**
- * 流式生成洞察（长洞察逐字）：`POST /ai/insight/stream`。
+ * 流式问答（逐字）：`POST /ai/chat/stream`。
  *
  * <p>App 走 `plus.net.XMLHttpRequest`、H5 走 `fetch`；传输不可用或首字前失败时降级为
- * 同步 `requestInsight`。测试可传 `transport` 注入假实现。
+ * 同步 `requestChat`。测试可传 `transport` 注入假实现。
  *
- * @param {Object} args `{elderId, type, rangeDays, deviceId, now}`
- * @param {Object} handlers `{ onDelta(content:string), onDone(insight:Object), onError(err), signal? }`
+ * @param {Object} args `{elderId, question, history?, medicineIds?}`
+ * @param {Object} handlers `{ onDelta(content:string), onDone(chat:Object), onError(err), signal? }`
  * @param {Object} [opts] `{ transport }` 仅供单测注入
  * @returns {{abort:Function}} 取消句柄（页面 `onUnload` 调 `abort()`）
  */
-export function streamInsight(args, handlers = {}, opts = {}) {
-  const payload = buildInsightPayload(args)
+export function streamChat(args, handlers = {}, opts = {}) {
+  const payload = buildChatPayload(args)
   const transport = resolveStreamTransport({
     transport: opts.transport,
     hasAppXhr: hasAppXhr(),
     hasFetch: typeof fetch === 'function',
   })
   if (!transport) {
-    return fallbackInsight(args, handlers)
+    return fallbackChat(args, handlers)
   }
 
   let produced = false
@@ -463,7 +470,7 @@ export function streamInsight(args, handlers = {}, opts = {}) {
       // null 表示主动取消，不降级
       if (err === null) return
       if (!produced) {
-        fallbackInsight(args, handlers)
+        fallbackChat(args, handlers)
         return
       }
       if (handlers.onError) handlers.onError(err)
@@ -473,7 +480,7 @@ export function streamInsight(args, handlers = {}, opts = {}) {
     return transport(payload, wrapped)
   } catch (e) {
     // 同步抛错（如注入的测试 transport）兜底，避免漏到页面
-    if (!produced) return fallbackInsight(args, handlers)
+    if (!produced) return fallbackChat(args, handlers)
     if (handlers.onError) handlers.onError(e)
     return { abort: () => {} }
   }

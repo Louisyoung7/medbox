@@ -21,7 +21,7 @@ class RateLimitInterceptorTest {
         RateLimitProperties p = new RateLimitProperties();
         p.setEnabled(true);
         p.getLogin().setLimit(limit);
-        p.getAiInsight().setLimit(limit);
+        p.getAiChat().setLimit(limit);
         p.getDeviceCommand().setLimit(limit);
         return p;
     }
@@ -81,7 +81,7 @@ class RateLimitInterceptorTest {
     void 洞察按userId限流_取自AuthContext() {
         var it = interceptor(2);
         AuthContext.set(new AuthContext.CurrentUser("u-2001", "GUARDIAN"));
-        MockHttpServletRequest request = req("POST", "/api/v1/ai/insight");
+        MockHttpServletRequest request = req("POST", "/api/v1/ai/chat");
         MockHttpServletResponse res = new MockHttpServletResponse();
         it.preHandle(request, res, null);
         it.preHandle(request, res, null);

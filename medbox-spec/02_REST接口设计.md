@@ -57,14 +57,14 @@
 
 ### 1.4 限流（42901）
 
-> 落地分支：`feat/ai-limit`（依赖 `ai-insight`，首轮清单见归档 `archive/07`）。
+> 落地分支：`feat/ai-limit`（依赖 `ai-chat`，首轮清单见归档 `archive/07`）。
 
 为防 BYOK 大模型配额被刷爆、登录接口被暴力破解、单台药箱被命令洪水拖垮，对三类高成本 / 高风险接口做**内存固定窗口计数器**限流（单实例、局域网部署，不依赖 Redis 等外部组件；重启即丢、多实例各计各的，本期可接受）。
 
 | 维度 | 命中接口 | 限流 key | 默认阈值（每 60s） |
 |------|----------|----------|--------------------|
 | 登录防爆破 | `POST /api/v1/auth/login` | 客户端 IP（`X-Forwarded-For` / `X-Real-IP` 回退 `remoteAddr`） | 10 次 |
-| AI 洞察额度 | `POST /api/v1/ai/insight`、`POST /api/v1/ai/insight/stream` | 调用者 `userId`（来自 `AuthContext`） | 10 次 |
+| AI 问答额度 | `POST /api/v1/ai/chat`、`POST /api/v1/ai/chat/stream` | 调用者 `userId`（来自 `AuthContext`） | 10 次 |
 | 命令下发 | `POST /api/v1/devices/{deviceId}/commands` | `deviceId`（路径变量） | 20 次 |
 
 - 超限统一返回 **HTTP 429 + `code=42901`**（"请求过于频繁，请稍后再试"），结构与其他接口一致（统一 `R<T>`）。
@@ -77,7 +77,7 @@
 
 | 角色 | 默认权限 |
 |------|----------|
-| 老人本人（ELDER） | **只读本人数据**：本人计划、记录、告警、设备状态、AI 洞察；不可改计划 / 配置 |
+| 老人本人（ELDER） | **只读本人数据**：本人计划、记录、告警、设备状态、AI 问答；不可改计划 / 配置 |
 | 监护人（GUARDIAN） | 对**已生效（ACTIVE）监护关系**下的老人：**可读可写**（计划、药品档案、告警处理、阈值、AI Key 配置） |
 | 设备端 | 仅 MQTT 通道（不走 REST，见文档 03） |
 
@@ -96,7 +96,7 @@
 
 **输出**：放行返回访问身份（`kind` = SELF / GUARDIAN、`relationStatus`：监护关系状态 `PENDING` / `ACTIVE` / `REVOKED`，放行时 GUARDIAN 恒为 `ACTIVE`，`SELF` 无此字段）；拒绝抛 `BizException`，HTTP 403 + `code` 为 40301 / 40302。
 
-> 权限矩阵共 **19** 个权限项（含 `AI_INSIGHT`）。
+> 权限矩阵共 **19** 个权限项（含 `AI_INSIGHT`，枚举名保留兼容，语义为 AI 问答）。
 
 **权限矩阵**（行 = 访问身份，列 = 权限；✅ 放行，空白 = 40301）：
 
@@ -113,7 +113,7 @@
 | `READ_CAPTURE`（查看抓拍图片） | ✅ | ✅ |
 | `WRITE_CAPTURE`（删除抓拍图片） | | ✅ |
 | `WRITE_DEVICE`（下发控制命令） | | ✅ |
-| `AI_INSIGHT`（AI 洞察：分析 / 预测 / 建议） | ✅ | ✅ |
+| `AI_INSIGHT`（AI 问答助手；枚举名保留兼容） | ✅ | ✅ |
 
 > `READ_CAPTURE` / `WRITE_CAPTURE` 仅老人本人与 GUARDIAN 可见 —— 用药图像属敏感健康数据。
 

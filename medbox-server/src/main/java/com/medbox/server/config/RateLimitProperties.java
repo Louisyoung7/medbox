@@ -15,7 +15,7 @@ public class RateLimitProperties {
     private boolean enabled = true;
 
     private RateLimitPolicyConfig login = new RateLimitPolicyConfig();
-    private RateLimitPolicyConfig aiInsight = new RateLimitPolicyConfig();
+    private RateLimitPolicyConfig aiChat = new RateLimitPolicyConfig();
     private RateLimitPolicyConfig deviceCommand = new RateLimitPolicyConfig();
 
     public boolean isEnabled() {
@@ -34,12 +34,12 @@ public class RateLimitProperties {
         this.login = login;
     }
 
-    public RateLimitPolicyConfig getAiInsight() {
-        return aiInsight;
+    public RateLimitPolicyConfig getAiChat() {
+        return aiChat;
     }
 
-    public void setAiInsight(RateLimitPolicyConfig aiInsight) {
-        this.aiInsight = aiInsight;
+    public void setAiChat(RateLimitPolicyConfig aiChat) {
+        this.aiChat = aiChat;
     }
 
     public RateLimitPolicyConfig getDeviceCommand() {
@@ -54,7 +54,7 @@ public class RateLimitProperties {
     public RateLimitPolicyConfig forPolicy(com.medbox.server.common.ratelimit.RateLimitPolicy policy) {
         return switch (policy.dimension()) {
             case "auth-login" -> login;
-            case "ai-insight" -> aiInsight;
+            case "ai-chat" -> aiChat;
             case "device-command" -> deviceCommand;
             default -> null;
         };

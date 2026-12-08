@@ -216,7 +216,7 @@ class AccessServiceTest {
 
     @Test
     @DisplayName("④ AI 洞察：老人本人与监护人都可问")
-    void AI洞察权限() {
+    void AI问答权限() {
         login(ELDER_ID, "ELDER");
         assertEquals(AccessIdentity.Kind.SELF, accessService.require(ELDER_ID, Permission.AI_INSIGHT).kind());
 
