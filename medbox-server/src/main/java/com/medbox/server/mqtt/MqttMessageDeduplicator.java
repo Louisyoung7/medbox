@@ -1,5 +1,6 @@
 package com.medbox.server.mqtt;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.medbox.server.domain.MqttMessage;
 import com.medbox.server.mapper.MqttMessageMapper;
 import java.time.Clock;
@@ -46,6 +47,33 @@ public class MqttMessageDeduplicator {
      */
     public boolean claim(String msgId, String deviceId, String topic) {
         OffsetDateTime now = OffsetDateTime.now(clock);
+
+        if (tryInsert(msgId, deviceId, topic, now)) {
+            return true;
+        }
+
+        // 唯一键冲突：查已有记录，判断是"短时间重发"还是"设备重启后的重号"
+        MqttMessage old = mqttMessageMapper.selectOne(
+                new LambdaQueryWrapper<MqttMessage>().eq(MqttMessage::getMsgId, msgId));
+        if (old == null) {
+            return false;
+        }
+
+        OffsetDateTime windowStart = now.minusSeconds(props.getDedupWindowSeconds());
+        if (old.getReceivedAt() != null && old.getReceivedAt().isBefore(windowStart)) {
+            // 窗口外的重号：删旧记录，让新消息接管（设备重启后序号归零会走到这里）
+            mqttMessageMapper.deleteById(old.getId());
+            log.info("窗口外重号，旧记录已让位 msgId={} oldReceivedAt={}", msgId, old.getReceivedAt());
+            return tryInsert(msgId, deviceId, topic, now);
+        }
+
+        // 正常路径（设备重发），不是错误：DEBUG 级，避免日志刷屏
+        log.debug("重复 msgId 已丢弃 msgId={} topic={}", msgId, topic);
+        return false;
+    }
+
+    /** 插入一条去重记录；唯一键冲突返回 false。 */
+    private boolean tryInsert(String msgId, String deviceId, String topic, OffsetDateTime now) {
         MqttMessage record = new MqttMessage();
         record.setMsgId(msgId);
         record.setDeviceId(deviceId);
@@ -55,8 +83,6 @@ public class MqttMessageDeduplicator {
         try {
             return mqttMessageMapper.insert(record) > 0;
         } catch (DuplicateKeyException ex) {
-            // 正常路径（设备重发），不是错误：DEBUG 级，避免日志刷屏
-            log.debug("重复 msgId 已丢弃 msgId={} topic={}", msgId, topic);
             return false;
         }
     }

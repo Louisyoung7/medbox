@@ -110,13 +110,14 @@ public class MqttInboundGateway {
             log.warn("上行消息缺少 msgId，已丢弃 deviceId={} topic={}", ref.deviceId(), ref.raw());
             return;
         }
+        // 能发出上行消息 = 设备还活着；重复消息也要刷新在线态（设备重启后 msgId 会重号）
+        deviceStatusService.markAlive(ref.deviceId());
+
         if (!deduplicator.claim(msgId, ref.deviceId(), ref.raw())) {
             // 设备断线重连重发 —— 正常现象，INFO 一条便于确认去重生效
             log.info("重复 msgId 已丢弃 deviceId={} msgId={} topic={}", ref.deviceId(), msgId, ref.subPath());
             return;
         }
-        // 能发出上行消息 = 设备还活着；固件没实现 retained status 时，靠这条也能维持在线态
-        deviceStatusService.markAlive(ref.deviceId());
 
         UpMessageHandler handler = handlers.stream()
             .filter(item -> item.supports().equals(ref.subPath()))
