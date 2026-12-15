@@ -78,8 +78,8 @@ export function getAlarmSettings(query) {
 /**
  * 配置告警规则与阈值（`PUT /alarm-settings`，`WRITE_ALARM_SETTINGS` 仅 GUARDIAN）。
  *
- * <p>后端字段可选、仅提供项覆盖原值；`elderId` 走 query，`body` 为阈值（提前期 / 环境上下限 /
- * 漏服容忍）。写操作，自动注入 `X-Request-Id`。
+ * <p>后端字段可选、仅提供项覆盖原值；`elderId` 走 query，`body` 为阈值（漏服容忍 / 扁平
+ * `envThreshold`：`tempMin/tempMax/humiMin/humiMax/luxMax`）。写操作，自动注入 `X-Request-Id`。
  *
  * @param {{elderId:string}} query
  * @param {Object} settings 阈值对象（可只传要改的字段）

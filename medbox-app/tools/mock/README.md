@@ -59,7 +59,7 @@ npm run test:all    # 单元测试（vitest）+ 端到端（mock）+ 契约（mo
 - `GET /alarms/unread-count?elderId=`（未读告警数，驱动角标）
 - `PATCH /alarms/{alarmId}/read`（标记已读，`READ_ALARM` 双角色均可；不存在 → **40401**；无关系 → **40301**）
 - `PATCH /alarms/{alarmId}/handle`（处理/确认，`HANDLE_ALARM` 仅 GUARDIAN；客户端注册角色仅 GUARDIAN → 非监护人 → **40301**；不存在 → **40401**）
-- `GET /alarm-settings?elderId=`（查询阈值；缺则回默认 `advanceMin=10`/`missTolerateMin=15`/`envThreshold` 温湿光上下限）、`PUT /alarm-settings?elderId=`（保存，字段可选仅覆盖提供项；`WRITE_ALARM_SETTINGS` 仅 GUARDIAN → 非监护人 → **40301**）
+- `GET /alarm-settings?elderId=`（查询阈值；缺则回默认 `missTolerateMin=15` / 扁平 `envThreshold` 温湿上下限 + 光照上限）、`PUT /alarm-settings?elderId=`（保存，字段可选仅覆盖提供项；`WRITE_ALARM_SETTINGS` 仅 GUARDIAN → 非监护人 → **40301**）
 - `POST /_debug/seed`（一键播种，免登录，回带双 access token）、`POST /_debug/mqtt/publish`（服务端模拟设备上报，免登录）
   - 与真后端口径一致：这两个路径在 `WebMvcConfig` 里被排除在 `AuthInterceptor` 之外（`medbox.devtools.enabled=false` 时真后端直接不装配、返回 404）
   - ⚠️ **Mock 不接 EMQX**：`mqtt/publish` 只校验 `deviceId` / `subTopic` 必填、`payload` 必须是 JSON **字符串**（后端 DTO 收 `String`，传对象会被 Jackson 拒掉）、`deviceId` 须是 Mock 里存在的设备，然后打日志回显，**不落库、不推 WS**，也不校验 payload 里的业务 ID（Mock 种子 ID 与后端 devtools 种子不同，如光照子设备这里是 `-S-LGT01`）

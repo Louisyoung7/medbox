@@ -160,11 +160,11 @@ async function waitReady() {
     check('老人处理告警 40301', (await call('PATCH', '/alarms/a-1001-env-1/handle', { token: elder.token })).code === 40301)
     // 阈值设置：查询 / 监护人可改 / 老人不可改
     const set0 = await call('GET', '/alarm-settings?elderId=u-1001', { token: gw.token })
-    check('查询告警设置 200 且默认 advanceMin=10', set0.code === 0 && set0.data.advanceMin === 10 && set0.data.envThreshold.temp.max === 30)
-    check('监护人保存设置 200', (await call('PUT', '/alarm-settings?elderId=u-1001', { token: gw.token, body: { advanceMin: 20, envThreshold: { temp: { min: 15, max: 35 } } } })).code === 0)
+    check('查询告警设置 200 且默认 missTolerateMin=15 / tempMax=30', set0.code === 0 && set0.data.missTolerateMin === 15 && set0.data.envThreshold.tempMax === 30)
+    check('监护人保存设置 200', (await call('PUT', '/alarm-settings?elderId=u-1001', { token: gw.token, body: { envThreshold: { tempMax: 35 } } })).code === 0)
     const set1 = await call('GET', '/alarm-settings?elderId=u-1001', { token: gw.token })
-    check('保存后 advanceMin=20 且 temp.max=35 合并成功', set1.code === 0 && set1.data.advanceMin === 20 && set1.data.envThreshold.temp.max === 35 && set1.data.envThreshold.temp.min === 15)
-    check('老人保存设置 40301', (await call('PUT', '/alarm-settings?elderId=u-1001', { token: elder.token, body: { advanceMin: 5 } })).code === 40301)
+    check('保存后 tempMax=35 且 tempMin 保留 15（字段级合并）', set1.code === 0 && set1.data.envThreshold.tempMax === 35 && set1.data.envThreshold.tempMin === 15)
+    check('老人保存设置 40301', (await call('PUT', '/alarm-settings?elderId=u-1001', { token: elder.token, body: { missTolerateMin: 5 } })).code === 40301)
     // 未登录 / 非法分页
     check('未登录查告警 40101', (await call('GET', '/alarms?elderId=u-1001')).code === 40101)
     check('page=0 → 40001', (await call('GET', '/alarms?elderId=u-1001&page=0', { token: gw.token })).code === 40001)

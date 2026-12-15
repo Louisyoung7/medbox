@@ -62,7 +62,6 @@ export const READ_STATE_OPTIONS = [
 
 /** 告警设置默认值（老人级）。 */
 export const ALARM_SETTINGS_DEFAULT = {
-  advanceMin: 10,
   missTolerateMin: 15,
   envThreshold: {
     temp: { min: 15, max: 30 },
@@ -140,25 +139,19 @@ export function toAlarmSettingsView(raw) {
     return JSON.parse(JSON.stringify(base))
   }
   const env = raw.envThreshold || {}
-  const pick = (obj, key, fb) =>
-    obj && typeof obj === 'object' && typeof obj[key] === 'number' ? obj[key] : fb
+  const num = (v, fb) => (typeof v === 'number' ? v : fb)
+  // 契约（spec/02f 的 EnvThreshold）是扁平结构 `tempMin/tempMax/humiMin/humiMax/luxMax`；
+  // 旧 Mock / 历史数据是嵌套 `temp/humidity/light`。两者都认，扁平优先；输出统一为嵌套视图。
+  const pair = (flatMin, flatMax, nested, fb) => ({
+    min: num(flatMin, num(nested && nested.min, fb.min)),
+    max: num(flatMax, num(nested && nested.max, fb.max)),
+  })
   return {
-    advanceMin: typeof raw.advanceMin === 'number' ? raw.advanceMin : base.advanceMin,
-    missTolerateMin:
-      typeof raw.missTolerateMin === 'number' ? raw.missTolerateMin : base.missTolerateMin,
+    missTolerateMin: num(raw.missTolerateMin, base.missTolerateMin),
     envThreshold: {
-      temp: {
-        min: pick(env.temp, 'min', base.envThreshold.temp.min),
-        max: pick(env.temp, 'max', base.envThreshold.temp.max),
-      },
-      humidity: {
-        min: pick(env.humidity, 'min', base.envThreshold.humidity.min),
-        max: pick(env.humidity, 'max', base.envThreshold.humidity.max),
-      },
-      light: {
-        min: pick(env.light, 'min', base.envThreshold.light.min),
-        max: pick(env.light, 'max', base.envThreshold.light.max),
-      },
+      temp: pair(env.tempMin, env.tempMax, env.temp, base.envThreshold.temp),
+      humidity: pair(env.humiMin, env.humiMax, env.humidity, base.envThreshold.humidity),
+      light: pair(undefined, env.luxMax, env.light, base.envThreshold.light),
     },
   }
 }
