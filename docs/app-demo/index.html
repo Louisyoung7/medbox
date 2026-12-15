@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>智能药箱 · APP 交互原型</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand__logo">药</div>
+        <div>
+          <h1>智能药箱 · APP 原型</h1>
+          <p>交互演示，非线上版本</p>
+        </div>
+      </div>
+
+      <p class="sidebar__hint">点击左侧节点，或在右侧手机里直接操作。蓝色卡片是引导提示。</p>
+
+      <nav id="flowNav" class="flow-nav" aria-label="原型流程导航"></nav>
+
+      <section class="refs">
+        <h2>参考示例</h2>
+        <div id="refThumbs" class="ref-thumbs"></div>
+      </section>
+    </aside>
+
+    <main class="stage">
+      <div class="phone" id="phone">
+        <div class="statusbar">
+          <span>16:06</span>
+          <span class="statusbar__right">5G　86%</span>
+        </div>
+        <header id="appHeader" class="app-header"></header>
+        <div id="screen" class="screen"></div>
+        <div id="tabbar" class="tabbar"></div>
+        <div id="drawer" class="drawer hidden"></div>
+        <div id="coach" class="coach hidden"></div>
+        <div id="modal" class="modal hidden"></div>
+        <div id="toast" class="toast hidden"></div>
+      </div>
+      <div class="caption">
+        <strong id="captionTitle"></strong>
+        <span id="captionText"></span>
+      </div>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
