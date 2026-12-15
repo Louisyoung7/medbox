@@ -265,19 +265,15 @@ function createSeed() {
   // 告警阈值设置（02 第 8/9 章 + 06 §2.6.1）：每老人一行（elder_id UNIQUE）；GET 缺则给默认，PUT 合并。
   const alarmSettings = {
     'u-1001': {
-      elderId: 'u-1001', advanceMin: 10, missTolerateMin: 15,
+      elderId: 'u-1001', missTolerateMin: 15,
       envThreshold: {
-        temp: { min: 15, max: 30 },
-        humidity: { min: 30, max: 70 },
-        light: { min: 50, max: 500 },
+        tempMin: 15, tempMax: 30, humiMin: 30, humiMax: 70, luxMax: 500,
       },
     },
     'u-1002': {
-      elderId: 'u-1002', advanceMin: 10, missTolerateMin: 15,
+      elderId: 'u-1002', missTolerateMin: 15,
       envThreshold: {
-        temp: { min: 15, max: 30 },
-        humidity: { min: 30, max: 70 },
-        light: { min: 50, max: 500 },
+        tempMin: 15, tempMax: 30, humiMin: 30, humiMax: 70, luxMax: 500,
       },
     },
   }

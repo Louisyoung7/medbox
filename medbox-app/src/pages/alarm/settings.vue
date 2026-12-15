@@ -10,13 +10,10 @@
 
       <MbCard title="提醒与容忍">
         <view class="field">
-          <text class="field__label">服药提醒提前期（分钟）</text>
-          <input class="field__input" type="digit" v-model="form.advanceMin" placeholder="如 10" />
-        </view>
-        <view class="field">
           <text class="field__label">漏服容忍（分钟，老人级）</text>
           <input class="field__input" type="digit" v-model="form.missTolerateMin" placeholder="如 15" />
         </view>
+        <text class="field__note">服药提醒固定提前 10 分钟，暂不支持调整。</text>
       </MbCard>
 
       <MbCard title="环境阈值（温 / 湿 / 光 上下限）">
@@ -37,10 +34,8 @@
           </view>
         </view>
         <view class="env">
-          <text class="env__label">光照（lux）</text>
+          <text class="env__label">光照（lux，仅上限）</text>
           <view class="env__row">
-            <input class="field__input field__input--half" type="digit" v-model="form.lightMin" placeholder="下限" />
-            <text class="env__sep">~</text>
             <input class="field__input field__input--half" type="digit" v-model="form.lightMax" placeholder="上限" />
           </view>
         </view>
@@ -82,13 +77,11 @@ export default {
       saving: false,
       hint: '',
       form: {
-        advanceMin: '',
         missTolerateMin: '',
         tempMin: '',
         tempMax: '',
         humidityMin: '',
         humidityMax: '',
-        lightMin: '',
         lightMax: '',
       },
     }
@@ -130,13 +123,11 @@ export default {
         const data = await getAlarmSettings({ elderId: this.elderId })
         const view = toAlarmSettingsView(data)
         this.form = {
-          advanceMin: String(view.advanceMin),
           missTolerateMin: String(view.missTolerateMin),
           tempMin: String(view.envThreshold.temp.min),
           tempMax: String(view.envThreshold.temp.max),
           humidityMin: String(view.envThreshold.humidity.min),
           humidityMax: String(view.envThreshold.humidity.max),
-          lightMin: String(view.envThreshold.light.min),
           lightMax: String(view.envThreshold.light.max),
         }
       } catch (err) {
@@ -160,13 +151,15 @@ export default {
       if (!this.elderId) return
       this.saving = true
       this.hint = ''
+      // 契约（spec/02f 的 EnvThreshold）是扁平结构；光照只有上限，没有 luxMin。
       const body = {
-        advanceMin: this.num(this.form.advanceMin),
         missTolerateMin: this.num(this.form.missTolerateMin),
         envThreshold: {
-          temp: { min: this.num(this.form.tempMin), max: this.num(this.form.tempMax) },
-          humidity: { min: this.num(this.form.humidityMin), max: this.num(this.form.humidityMax) },
-          light: { min: this.num(this.form.lightMin), max: this.num(this.form.lightMax) },
+          tempMin: this.num(this.form.tempMin),
+          tempMax: this.num(this.form.tempMax),
+          humiMin: this.num(this.form.humidityMin),
+          humiMax: this.num(this.form.humidityMax),
+          luxMax: this.num(this.form.lightMax),
         },
       }
       try {
@@ -241,6 +234,13 @@ export default {
       width: 240rpx;
     }
   }
+}
+
+.field__note {
+  display: block;
+  padding: 8rpx 0 0;
+  font-size: 24rpx;
+  color: $mb-text-4;
 }
 
 .env {

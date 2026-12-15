@@ -787,17 +787,11 @@ async function handleSaveAlarmSettings(req, res, query, body) {
   if (access !== 'ok') throw new BizError(40301, '无权限访问该资源')
   const cur = state.alarmSettings[elderId] || defaultAlarmSettings(elderId)
   if (body && typeof body === 'object') {
-    if (Number.isFinite(Number(body.advanceMin))) cur.advanceMin = Number(body.advanceMin)
     if (Number.isFinite(Number(body.missTolerateMin))) cur.missTolerateMin = Number(body.missTolerateMin)
     if (body.envThreshold && typeof body.envThreshold === 'object') {
-      ;['temp', 'humidity', 'light'].forEach((k) => {
-        const src = body.envThreshold[k]
-        if (src && typeof src === 'object') {
-          cur.envThreshold[k] = {
-            min: Number.isFinite(Number(src.min)) ? Number(src.min) : cur.envThreshold[k].min,
-            max: Number.isFinite(Number(src.max)) ? Number(src.max) : cur.envThreshold[k].max,
-          }
-        }
+      // 与 spec/02f 一致：扁平结构、仅覆盖提供的字段；光照只有上限 luxMax。
+      ;['tempMin', 'tempMax', 'humiMin', 'humiMax', 'luxMax'].forEach((k) => {
+        if (typeof body.envThreshold[k] === 'number') cur.envThreshold[k] = body.envThreshold[k]
       })
     }
   }
@@ -807,16 +801,17 @@ async function handleSaveAlarmSettings(req, res, query, body) {
   ok(res, cur)
 }
 
-/** 告警设置默认值（老人级；字段对齐 02 第 8/9 章 + 06 §2.6.1）。 */
+/** 告警设置默认值（老人级；字段对齐 spec/02f 的扁平 EnvThreshold 与 06 §2.6.1）。 */
 function defaultAlarmSettings(elderId) {
   return {
     elderId,
-    advanceMin: 10,
     missTolerateMin: 15,
     envThreshold: {
-      temp: { min: 15, max: 30 },
-      humidity: { min: 30, max: 70 },
-      light: { min: 50, max: 500 },
+      tempMin: 15,
+      tempMax: 30,
+      humiMin: 30,
+      humiMax: 70,
+      luxMax: 500,
     },
   }
 }

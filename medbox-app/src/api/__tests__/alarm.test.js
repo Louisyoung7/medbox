@@ -126,23 +126,23 @@ describe('alarm —— 阈值设置 请求层', () => {
   it('GET /alarm-settings 带 elderId，兑现设置对象', async () => {
     const { alarm } = await loadApi()
     scripts = [
-      { body: { code: 0, data: { elderId: 'u-1001', advanceMin: 10 } } },
+      { body: { code: 0, data: { elderId: 'u-1001', envThreshold: { tempMax: 30 } } } },
     ]
     const data = await alarm.getAlarmSettings({ elderId: 'u-1001' })
-    expect(data.advanceMin).toBe(10)
+    expect(data.envThreshold.tempMax).toBe(30)
     expect(sent[0].url).toContain('/medbox/api/v1/alarm-settings')
     expect(sent[0].url).toContain('elderId=u-1001')
   })
 
-  it('PUT /alarm-settings 带 elderId(query) + 阈值(body) + X-Request-Id', async () => {
+  it('PUT /alarm-settings 带 elderId(query) + 扁平阈值(body) + X-Request-Id', async () => {
     const { alarm } = await loadApi()
     scripts = [{ body: { code: 0, data: null } }]
-    await alarm.saveAlarmSettings({ elderId: 'u-1001' }, { advanceMin: 20, envThreshold: { temp: { min: 15, max: 35 } } })
+    await alarm.saveAlarmSettings({ elderId: 'u-1001' }, { envThreshold: { tempMax: 35, luxMax: 800 } })
     expect(sent[0].method).toBe('PUT')
     expect(sent[0].url).toContain('/medbox/api/v1/alarm-settings')
     expect(sent[0].url).toContain('elderId=u-1001')
-    expect(sent[0].data.advanceMin).toBe(20)
-    expect(sent[0].data.envThreshold.temp.max).toBe(35)
+    expect(sent[0].data.envThreshold.tempMax).toBe(35)
+    expect(sent[0].data.envThreshold.luxMax).toBe(800)
     expect(sent[0].header['X-Request-Id']).toBeDefined()
   })
 
@@ -150,7 +150,7 @@ describe('alarm —— 阈值设置 请求层', () => {
     const { alarm, CODE } = await loadApi()
     scripts = [{ body: { code: 40301, message: '无权限执行该操作' } }]
     const err = await alarm
-      .saveAlarmSettings({ elderId: 'u-1001' }, { advanceMin: 5 })
+      .saveAlarmSettings({ elderId: 'u-1001' }, { missTolerateMin: 5 })
       .catch((e) => e)
     expect(err.code).toBe(CODE.FORBIDDEN)
   })
