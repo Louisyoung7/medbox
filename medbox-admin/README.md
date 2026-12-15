@@ -1,5 +1,7 @@
 # medbox-admin · 家用智能药品箱（Web 管理后台）
 
+> UI 框架选型与借鉴边界见 [UI框架选型.md](UI框架选型.md)。
+
 Vue 3 + Vite + Element Plus 的 **「测试数据清理」dev/QA 工具**，对应任务清单 `medbox-spec/09_管理后台设计_medbox-admin.md`（首个分支 `feat/admin-testdata-cleanup`）。
 真实产品后台（用户管理 / 设备管理 / 统计看板等）仍待设计，本目录**本期只做测试数据清理**，接入超出此范围的需求前请先在 `02`/`06`/`09` 补接口与清单。
 
