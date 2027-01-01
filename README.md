@@ -70,7 +70,7 @@ GitHub Actions 三套 workflow，靠 `paths` 过滤互不触发：
 
 各端 README（②层）：[`medbox-server/README.md`](medbox-server/README.md)、[`medbox-app/README.md`](medbox-app/README.md)、[`medbox-admin/README.md`](medbox-admin/README.md)；工具 README 别漏：[`medbox-server/tools/device-sim/README.md`](medbox-server/tools/device-sim/README.md)、[`medbox-app/tools/mock/README.md`](medbox-app/tools/mock/README.md)。
 
-③层按需入口：[`QUICKSTART.md`](medbox-spec/QUICKSTART.md)（速览）、[`openapi/`](medbox-spec/openapi/)（接口契约唯一来源，`swagger-ui.html` 可直调后端）、`07` 业务规则、`06` 表结构、`03` MQTT / `04` WebSocket / `05` AI、`08` 测试体系、[`contracts/`](medbox-spec/contracts/README.md)、[`diagrams/`](medbox-spec/diagrams/) 架构图。
+③层按需入口：[`QUICKSTART.md`](medbox-spec/QUICKSTART.md)（速览）、[`openapi/`](medbox-spec/openapi/)（接口契约唯一来源，`swagger-ui.html` 可直调后端；可读 WebUI `api-docs-*.html` 由 `medbox-spec/` 下 `npm ci && npm run docs` 生成，**不入库**）、`07` 业务规则、`06` 表结构、`03` MQTT / `04` WebSocket / `05` AI、`08` 测试体系、[`contracts/`](medbox-spec/contracts/README.md)、[`diagrams/`](medbox-spec/diagrams/) 架构图。
 
 ## 开发约定
 

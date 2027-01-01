@@ -1,0 +1,19 @@
+{
+  "name": "medbox-spec",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "medbox 规格文档集 · OpenAPI 契约 lint 与可读 WebUI 生成（生成物不入 Git）",
+  "scripts": {
+    "docs": "node build-docs.mjs",
+    "docs:lint": "node build-docs.mjs --lint-only",
+    "docs:build": "node build-docs.mjs --build-only"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.99.0"
+  },
+  "engines": {
+    "node": ">=22.13.0",
+    "npm": ">=10"
+  }
+}

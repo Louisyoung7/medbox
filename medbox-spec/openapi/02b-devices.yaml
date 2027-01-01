@@ -4,7 +4,7 @@ info:
   description: |
     `medbox-spec/02b_设备管理.md` 的机器可读版。通用约定见 `common.yaml`（口径来源 02 §1）。
     `deviceId` 指**药箱主控**，由设备固件生成并固化，也是 MQTT `clientId`；系统只登记主控一种设备，不再有传感器 / 摄像头子设备 ID。
-    可读 WebUI：`npx @redocly/cli build-docs 02b-devices.yaml -o api-docs-02b.html`；调试：`swagger-ui.html?spec=02b-devices.yaml`。
+    可读 WebUI：在 `medbox-spec/` 下执行 `npm run docs` 生成（生成物不入 Git）；调试：`swagger-ui.html?spec=02b-devices.yaml`。
   version: 1.0.0
 
 servers:

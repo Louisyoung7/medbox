@@ -3,7 +3,7 @@
 > 所有路径均相对 Base URL：`http://{后端主机内网IP}:8080/medbox/api/v1`　|　变更历史看 `git log -- medbox-spec/`
 > 标注【鉴权】表示需携带 JWT，监护数据类接口需校验权限。AI 相关接口见文档 05，机器可读契约见 `openapi/02i-ai.yaml`；客户端版本检查（免登录）见 `02j_客户端版本.md`，契约见 `openapi/02j-app.yaml`。
 >
-> **接口契约（端点 / 字段 / 响应示例 / 错误码）以 `openapi/*.yaml` 为事实源**（经 redocly lint；可读 WebUI `openapi/api-docs-*.html`，调试页 `openapi/swagger-ui.html?spec=<模块>.yaml`）。本文件只写**通用约定**；`02a`~`02h`、`02j` 分册只写**判定规则表、边界用例与口径说明**（AI 的对应内容在 `05`，契约在 `02i-ai.yaml`）。三者分工互不重复，不一致即视为缺陷。
+> **接口契约（端点 / 字段 / 响应示例 / 错误码）以 `openapi/*.yaml` 为事实源**（经 redocly lint；调试页 `openapi/swagger-ui.html?spec=<模块>.yaml` 已入库）。可读 WebUI `openapi/api-docs-*.html`（Redocly 生成物，**不入 Git**） 是 Redocly 生成物、**不入 Git**，本地在 `medbox-spec/` 下执行 `npm ci && npm run docs` 生成。本文件只写**通用约定**；`02a`~`02h`、`02j` 分册只写**判定规则表、边界用例与口径说明**（AI 的对应内容在 `05`，契约在 `02i-ai.yaml`）。三者分工互不重复，不一致即视为缺陷。
 
 ## 1. 通用约定
 
@@ -20,15 +20,7 @@
 
 ### 1.1 统一响应结构
 
-```json
-{
-  "code": 0,            // 0=成功，非0=业务错误码
-  "message": "success",
-  "data": { },          // 业务数据；失败时可为 null
-  "traceId": "9f2c...", // 链路追踪，便于排障
-  "timestamp": 1759474487
-}
-```
+> 统一响应信封 `R<T>` 的字段与示例以 `openapi/common.yaml` 的 `R` schema 为准；以下是不看契约也必须知道的约定与例外。
 
 - **`traceId`**：请求进来时由后端生成（32 位十六进制、无连字符）；客户端可用 `X-Request-Id`（即幂等头）自带，后端校验字符合法性后原样沿用，并同时用 **`X-Trace-Id` 响应头**回写；日志带 `[trace=xxx]`，凭 traceId 可直接 grep 同一次请求的全部日志。幂等去重不在这一层。
 - **`timestamp`**：epoch **秒**（不是毫秒）。
@@ -61,14 +53,14 @@
 
 为防 BYOK 大模型配额被刷爆、登录接口被暴力破解、单台药箱被命令洪水拖垮，对三类高成本 / 高风险接口做**内存固定窗口计数器**限流（单实例、局域网部署，不依赖 Redis 等外部组件；重启即丢、多实例各计各的，本期可接受）。
 
-| 维度 | 命中接口 | 限流 key | 默认阈值（每 60s） |
-|------|----------|----------|--------------------|
-| 登录防爆破 | `POST /api/v1/auth/login` | 客户端 IP（`X-Forwarded-For` / `X-Real-IP` 回退 `remoteAddr`） | 10 次 |
-| AI 问答额度 | `POST /api/v1/ai/chat`、`POST /api/v1/ai/chat/stream` | 调用者 `userId`（来自 `AuthContext`） | 10 次 |
-| 命令下发 | `POST /api/v1/devices/{deviceId}/commands` | `deviceId`（路径变量） | 20 次 |
+| 维度 | 命中接口 | 限流 key |
+|------|----------|----------|
+| 登录防爆破 | `POST /api/v1/auth/login` | 客户端 IP（`X-Forwarded-For` / `X-Real-IP` 回退 `remoteAddr`） |
+| AI 问答额度 | `POST /api/v1/ai/chat`、`POST /api/v1/ai/chat/stream` | 调用者 `userId`（来自 `AuthContext`） |
+| 命令下发 | `POST /api/v1/devices/{deviceId}/commands` | `deviceId`（路径变量） |
 
 - 超限统一返回 **HTTP 429 + `code=42901`**（"请求过于频繁，请稍后再试"），结构与其他接口一致（统一 `R<T>`）。
-- 阈值与开关走 `medbox.ratelimit.*`（`application.yml`）：顶层 `enabled` 为总开关（逃生用，`${MEDBOX_RATELIMIT_ENABLED}`），每维度可单独覆盖 `limit` / `window-seconds`（未填回落到上表默认值）。
+- 阈值与开关走 `medbox.ratelimit.*`（`application.yml`）：顶层 `enabled` 为总开关（逃生用，`${MEDBOX_RATELIMIT_ENABLED}`），每维度可单独覆盖 `limit` / `window-seconds`（未填回落到 `application.yml` 中的默认值）。
 - 限流在 Web 层拦截器完成（`RateLimitInterceptor`，注册于 `AuthInterceptor` 之后）；对未命中任何策略的请求是纯 no-op，不影响其它接口与既有业务逻辑。
 
 ### 1.3 权限默认规则
@@ -134,9 +126,7 @@
 
 ## 2. 核心数据模型
 
-> 全部实体清单与建表 DDL 见文档 06《数据库设计》。本文件只列接口用到的实体名，便于对照路径含义。
-
-涉及实体：User（老人/监护人）、GuardianRelation、Device（仅药箱主控）、Medicine（药品档案）、MedPlan（服药计划）、MedRecord（服药记录）、EnvSample（环境遥测）、Alarm（告警）、AlarmSetting（告警规则）、LlmConfig（大模型配置，见文档 05）。
+> 全部实体清单与建表 DDL 见文档 06《数据库设计》（§1 实体关系总览；**DDL 的唯一权威是 `medbox-server/src/main/resources/db/migration/` 的迁移脚本**）。本文件只写接口侧约定，不重复实体清单。
 
 
 ---
@@ -145,15 +135,15 @@
 
 > 以下模块已从本文件拆出为独立分册，便于分模块评审与联调。通用约定（§1）与核心数据模型（§2）仍在本文件；各分册内的接口细节以分册为准。
 
-| 模块 | 分册文件 | 内容 | 鉴权 |
-|------|----------|------|------|
-| 认证与用户 | `02a_认证与用户.md` | 注册/登录/刷新、注销（§1，含 1.1/1.2） | 【鉴权】 |
-| 设备管理 | `02b_设备管理.md` | 注册/查询、命令下发、抓拍与服药上报（§1，含 1.1 摄像头上传） | 【鉴权】/设备身份 Header |
-| 药品档案 | `02c_药品档案.md` | 药品档案 CRUD（§1） | 【鉴权】 |
-| 服药计划与提醒 | `02d_服药计划与提醒.md` | 计划 CRUD、启停、同步、未来时间线（§1） | 【鉴权】 |
-| 服药记录与依从性 | `02e_服药记录与依从性.md` | 记录列表/详情、依从性、人工确认闭环（§1） | 【鉴权】 |
-| 告警 | `02f_告警.md` | 告警列表/已读/处理、阈值配置（§1） | 【鉴权】 |
-| 环境监测 | `02g_环境监测.md` | 实时读数、历史曲线（§1） | 【鉴权】 |
-| 管理员接口 | `02h_管理员接口.md` | 测试数据清理（列出/硬删级联）（§1） | 【ADMIN】 |
-| 客户端版本 | `02j_客户端版本.md` | 版本检查、APK 静态下载（§1） | 免登录 |
+| 模块 | 分册文件 | 鉴权 |
+|------|----------|------|
+| 认证与用户 | `02a_认证与用户.md` | 【鉴权】 |
+| 设备管理 | `02b_设备管理.md` | 【鉴权】/设备身份 Header |
+| 药品档案 | `02c_药品档案.md` | 【鉴权】 |
+| 服药计划与提醒 | `02d_服药计划与提醒.md` | 【鉴权】 |
+| 服药记录与依从性 | `02e_服药记录与依从性.md` | 【鉴权】 |
+| 告警 | `02f_告警.md` | 【鉴权】 |
+| 环境监测 | `02g_环境监测.md` | 【鉴权】 |
+| 管理员接口 | `02h_管理员接口.md` | 【ADMIN】 |
+| 客户端版本 | `02j_客户端版本.md` | 免登录 |
 

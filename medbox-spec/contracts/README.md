@@ -13,7 +13,7 @@ contracts/
 ├── baseline.real.json      # 真后端 /_debug/seed 的基线
 └── scenarios/
     ├── core/               # 必须在 mock 与 real 都通过
-    └── mock-only/          # 后端未落地或只有 Mock 有数据（当前为空；AI 问答已落地在 core）
+    └── mock-only/          # 后端未落地或只有 Mock 有数据（当前为空；AI 问答接口已落地但契约场景尚未编写）
 ```
 
 ## 场景格式
