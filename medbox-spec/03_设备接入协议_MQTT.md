@@ -23,78 +23,19 @@ EMQX 自带 Dashboard（默认 `http://{内网IP}:18083`），用于查看连接
 
 统一前缀 **`medbox/{productKey}/{deviceId}/…`**（MQTT 规范不推荐以 `/` 开头，会产生空层级，故去掉前导斜杠），区分上行 up（设备发布）与下行 down（后端发布）。
 
-| 方向     | Topic                       | QoS | 说明                                                                             |
-| -------- | --------------------------- | --- | -------------------------------------------------------------------------------- |
-| 设备→云 | `.../up/telemetry`        | 0/1 | 环境遥测（**主控直接上报**，温湿度 / 光照可分别上报，不带 `sensorId`，见第 3 章） |
-| 设备→云 | `.../up/event/error`      | 1   | **设备侧异常**：门超时、识别失败、硬件故障等                               |
-| 设备→云 | **`.../up/ack`**    | 1   | **下行消息回执**（计划 / 命令的 `msgId` 处理结果）                       |
-| 设备→云 | `.../status (LWT)`        | 0   | 在线/离线状态（retained）                                                        |
-| 云→设备 | `.../down/schedule`       | 1   | 下发/同步服药计划与提醒任务                                                      |
-| 云→设备 | `.../down/command`        | 1   | 控制命令（重启/校准；**蜂鸣/解锁由设备本地或客户端本地触发，后端不下发**） |
+Topic 的完整定义以代码为准：`medbox-server/src/main/java/com/medbox/server/mqtt/MqttTopics.java`（前缀拼装 / 解析、上行 `up/#` 与 `status` 订阅、上下行方向常量）与 `medbox-server/src/main/java/com/medbox/server/mqtt/DownlinkPublisher.java`（下行 subTopic 常量 `SUB_TOPIC_SCHEDULE` / `SUB_TOPIC_COMMAND`）；各上行 topic 由 `medbox-server/src/main/java/com/medbox/server/mqtt/` 下的处理器按 `supports()` 匹配（`TelemetryUpMessageHandler` / `AckUpMessageHandler` / `DeviceErrorUpMessageHandler` 等）。本文不重复 topic 清单。
 
-## 3. Payload 示例
+## 3. Payload 与消息口径
 
-> **上行消息统一带 `msgId`**，服务端按 `msgId` 幂等去重（同一 `msgId` 重复到达只处理一次）。
-
-上行·环境遥测 `.../up/telemetry`（**主控直接上报**，只带读数、不带 `sensorId`）：
-
-```json
-// 温湿度
-{ "msgId":"BOXA-DEBUG-01-0000000123", "ts":1759474487000,
-  "temperature":24.6, "humidity":52.1 }
-
-// 光照
-{ "msgId":"BOXA-DEBUG-01-0000000124", "ts":1759474488000,
-  "lux":120 }
-```
-
-后端按消息所属主控 `deviceId` 直接写 `env_sample.device_id`，不再区分、也不落任何传感器来源 ID。
+Payload 字段与报文形态以 `medbox-server/src/main/java/com/medbox/server/mqtt/payload/` 为准（`BaseUpPayload` / `TelemetryPayload` / `StatusPayload` / `DeviceErrorPayload` / `AckPayload` / `CommandDownlinkPayload`；下行计划载荷见 `medbox-server/src/main/java/com/medbox/server/mqtt/ScheduleDownlinkPayload.java`）。本文只保留消息口径，不重复字段表与示例。
 
 上行·服药事件：**不走 MQTT**，由摄像头经 HTTP multipart 上报（端点与字段见 `02b_设备管理.md` §1.1）。`takenResult` 二值（`TAKEN` 已取药 / `UNTAKEN` 未取药）+ **格号 `cellNo`（1/2/3）**；**仅 `UNTAKEN` 附抓拍原图作留证，`TAKEN` 不上图**。后端据 `cellNo` + 就近时间槽落记录，不做人脸识别、无置信度、无第三态。
-
-上行·设备异常 `.../up/event/error`（**仅设备侧异常**）：
-
-```json
-{ "msgId":"BOXA-DEBUG-01-0000000125", "ts":1759474512000, "type":"DOOR_TIMEOUT",
-  "detail":"仓门开启超过 60s 未关闭" }
-```
-
-`type` 取值：`DOOR_TIMEOUT` 门超时 / `CAMERA_FAILED` 识别失败 / `HW_FAULT` 硬件故障。后端收到后**记入设备事件流水**（`GET /devices/{id}/events`）**并生成 `DEVICE_FAULT` 告警**（见文档 02f_告警.md 第 1 章）。
-
-**不再有传感器心跳 Topic，也没有子设备在线状态**：系统只保留主控的 MQTT retained status / 遗嘱与上行活跃判定，设备详情与 `DEVICE_STATUS` 推送只反映主控在线/离线。
-
-上行·下行回执 `.../up/ack`（对应下行消息中的 `msgId`）：
-
-```json
-{ "msgId":"BOXA-DEBUG-01-0000000126", "ts":1759474520000,
-  "ackFor":"d-001", "result":"OK", "reason":null }
-```
-
-`result`：`OK` / `FAILED`；`reason` 失败时给出简要原因（如 `"medicine_not_found"`）。服务端发出 `needAck:true` 的下行消息后，**5s 未收到回执则重发，最多 3 次**；仍无回执则标记下发失败并告警。
-
-下行·同步计划 `.../down/schedule`（**一次提醒可含多种药，用 `items` 数组下发**）：
-
-```json
-{ "msgId":"d-001", "planId":"p-3301", "op":"UPSERT",
-  "slots":[ { "cellNo":1, "time":"08:00" },
-            { "cellNo":2, "time":"12:30" },
-            { "cellNo":3, "time":"18:00" } ],
-  "repeat":"DAILY",
-  "alarm":{"missAfterMin":15},
-  "needAck":true }
-```
 
 > **格号即合同**：`cellNo` 1/2/3 由固件固定对应早 / 中 / 晚三个物理药格，后端不理解、也不下发格内放什么药。设备到点对 `slot.cellNo` 对应的格做本地声光 + 解锁；**数组里没有的格号 = 该格不提醒、不解锁**。
 
 > `op` 取值：`UPSERT`（新增 / 修改 / 启用，覆盖写该计划，载荷含完整 `slots` / `repeat` / `alarm`）与 `DELETE`（删除 / 停用，设备按 `planId` 停该计划全部提醒，其余字段可空）。服务端在计划写事务提交后下发，设备回执 `up/ack` 成功 → 后端把 `med_plan.sync_state` 翻成 `SYNCED_TO_DEVICE`；回执 `FAILED` 或 5s 超时（重发 3 次仍无回执） → `SYNC_FAILED`。
 
-下行·控制命令 `.../down/command`（REST 受理后转发，QoS1 + `needAck:true`）：
-
-```json
-{ "msgId":"d-102", "cmd":"REBOOT", "params":{}, "needAck":true }
-```
-
-`cmd` 取值：`REBOOT` 重启 / `CALIBRATE` 校准（白名单见文档 02b_设备管理.md §1.0.1，非法值 REST 层 40001 拦截、不会到这里）。**蜂鸣（`BUZZ`）/ 解锁（`UNLOCK`）由设备本地或客户端本地触发，后端不下发这两类指令**（见 01 §2.3）。设备处理后经 `up/ack` 回执 `ackFor=msgId`：回执 OK → `device_command.state=SUCCESS`；回执 FAILED 或 5s 超时重发 3 次仍无回执 → `FAILED`（见文档 06 的 2.17）。
+**蜂鸣（`BUZZ`）/ 解锁（`UNLOCK`）由设备本地或客户端本地触发，后端不下发这两类指令**（见 01 §2.3）；后端下发的命令白名单见文档 02b_设备管理.md §1.0.1。
 
 ## 4. 摄像头识别与上报链路（摄像头 → 后端 HTTP）
 
@@ -112,54 +53,6 @@ EMQX 自带 Dashboard（默认 `http://{内网IP}:18083`），用于查看连接
 
 ## 5. 设备模拟工具（dev/QA）
 
-没有真机时，用 `medbox-server/tools/device-sim/` 作为**设备对端**跑通上行 → 落库/判定 → 下行回执 → WebSocket 推送链路。它严格复用第 1～4 章已定义的 topic、payload、`msgId`、ack 与 multipart 字段，不扩展协议；工具本身不进生产构建、不占用 8080。
+没有真机时，用 `medbox-server/tools/device-sim/` 作为**设备对端**跑通上行 → 落库/判定 → 下行回执 → WebSocket 推送链路；它严格复用第 1～4 章已定义的 topic、payload、`msgId`、ack 与 multipart 字段，不扩展协议，工具本身不进生产构建、不占用 8080。命令、开关表、场景表、测试与边界（含未覆盖项）全在 `medbox-server/tools/device-sim/README.md`。
 
-**与 `POST /api/v1/_debug/mqtt/publish` 的区别**（两者并存，不可互相替代）：
-
-| 能力 | `_debug/mqtt/publish`（服务端调试端点） | `tools/device-sim`（设备侧模拟器） |
-|------|------------------------------------------|-------------------------------------|
-| 身份 | 后端进程复用 `MqttTransport` 发一条报文 | `mcu` 以 `clientId = deviceId` 建立真实 MQTT 会话；`camera` 以设备身份走 HTTP |
-| 连接语义 | 不建会话、无 LWT / retained / 订阅 | retained 上线 + LWT、KeepAlive 60s、`clean session=false`、订阅 `down/#` |
-| 下行与回执 | 不订阅下行、不回 `up/ack` | 按 `--ack ok|fail|silent` 回执，可验证 5s×3 重发与 `SYNC_FAILED` / `FAILED` |
-| 服药事件 | 只透传指定 subTopic，当前服药事件已不走 MQTT | `camera` 按第 4 章 HTTP multipart 直报 `cellNo` + `takenResult`，仅 `UNTAKEN` 附图 |
-| 门禁 | 受 `medbox.devtools.enabled` 控制，默认不装配 | 独立 CLI，不受该开关控制 |
-
-### 5.1 运行
-
-```bash
-cd medbox-server/tools/device-sim
-npm install
-# 药箱主控（种子设备）：上线 + 温湿/光照遥测 + down/# 订阅 + 回执
-npm run mcu -- --ack ok --duration-ms 90000
-# 摄像头：按时取药（TAKEN 不附图），用主控 deviceId
-npm run camera -- --capture taken --cell-no 1 --plan-id p-3301 --captured-at <ISO-8601 UTC>
-```
-
-默认对齐本仓联调种子：`deviceId=BOXA-DEBUG-01`、`productKey=medbox-box`、`planId=p-3301`。真机联调用 `--device-id` / `--broker` / `--base-url` 覆盖。所有上行 `msgId` 由 `.state/{deviceId}.json` 持久化递增（10 位、重启不归零），可命中服务端幂等去重。
-
-### 5.2 MCU 场景
-
-| 开关 | 动作 | 后端预期 |
-|------|------|----------|
-| `--ack ok` | `down/schedule` / `down/command` 带 `needAck:true` 时回 `up/ack result=OK` | 计划 `SYNCED_TO_DEVICE`、命令 `SUCCESS`；`ackFor` 等于下行 `msgId` |
-| `--ack fail` | 回 `result=FAILED`（`reason=mock_failure`） | 计划 `SYNC_FAILED`、命令 `FAILED`，已回执不再重发 |
-| `--ack silent` | 不回执 | 5s 后重发共 3 次，仍无回执则 `SYNC_FAILED` / `FAILED` 并告警；需保持在线 |
-| `--offline` | 完全不连 broker | 主控 180s 判离线并生成 `DEVICE_OFFLINE`，命令下发 40901 |
-| `--error-type DOOR_TIMEOUT\|CAMERA_FAILED\|HW_FAULT` | 额外发一条 `up/event/error` | 记入设备事件流水并生成 `DEVICE_FAULT` 告警 |
-
-### 5.3 摄像头场景
-
-| 开关 | 动作 | 后端预期 |
-|------|------|----------|
-| `--capture taken` | `cellNo` + `TAKEN` + `planId`，不附图 | 落 capture 与 med_record，`takenResult=TAKEN` |
-| `--capture untaken` | 同上 `UNTAKEN`，自动生成 1×1 JPEG 作留证 | 落带图 capture 与 med_record；`UNTAKEN` 无 `file` 时 40001 |
-| `--capture none` | 到点不上报 | 超容忍窗口后由后端判 `MISS`（容忍：计划级 > 老人级 > 15 分钟） |
-| `--unknown-device` | 未登记的主控 `deviceId` | 40301 |
-
-同一 `planId + cellNo` 60s 内重复上报只保留第一条，故连续自测不同结论时换 `cellNo` 或换时间槽。`TAKEN` 不附图在响应上的判定依据是无 `sizeBytes` / 无 `fileToken`；`mime` 因 `capture.mime` 的 DB 默认值可能仍回显 `image/jpeg`（见 06 的 2.12），不代表真有文件。
-
-### 5.4 测试与边界
-
-- `npm test`：纯函数 + 本地假 HTTP 服务，CI 可跑、不依赖 PG/EMQX。
-- `MEDBOX_DEVICE_SIM_SMOKE=true npm run smoke`：opt-in 端到端冒烟，需本机 PostgreSQL、EMQX 与以 `medbox.devtools.enabled=true` 启动的后端；覆盖上线、遥测、三种回执、命令终态、TAKEN/UNTAKEN、错误路径，输出 `N 通过 / M 失败` 报告。
-- 不覆盖：断网缓存补传、MISS 定时扫描、WebSocket 业务帧断言——这些仍需按 `docs/调试测试流程/后端与单片机调试测试流程.md`、`docs/调试测试流程/后端与摄像头调试测试流程.md` 用真机或调试端点验证（接口契约见 `docs/API与配置对接/单片机与后端API对接.md`、`docs/API与配置对接/摄像头与后端API对接.md`）。EMQX Dashboard / `mosquitto_sub` 仅作协议层观察，不再充当设备模拟手段。
+**与 `POST /api/v1/_debug/mqtt/publish` 的区别**（两者并存，不可互相替代）：前者是**服务端单发报文**（不建会话、不订阅 `down/#`、不回执，受 `medbox.devtools.enabled` 门禁）；`tools/device-sim` 是**真实设备会话 + HTTP 直报**。

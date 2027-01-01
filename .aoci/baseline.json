@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "created_at": "2027-01-01T11:05:57Z",
-  "updated_at": "2027-01-01T11:05:57Z",
+  "created_at": "2027-01-01T12:05:20Z",
+  "updated_at": "2027-01-01T12:05:20Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -27,17 +27,23 @@
       "size": 7442,
       "normalized_sha256": "28713e9e5a42e668e5666ab599128e1d75b4e519b4248b24aa966524c36ac1a7"
     },
+    ".github/workflows/ci-spec.yml": {
+      "role": "index",
+      "sha256": "71cce9b1af10876cec1db7aec8e7efa4263972ca34bf7f0a169e3dc03fe81830",
+      "size": 1581,
+      "normalized_sha256": "71cce9b1af10876cec1db7aec8e7efa4263972ca34bf7f0a169e3dc03fe81830"
+    },
     ".gitignore": {
       "role": "index",
-      "sha256": "be642dfcc5377dc5ada84e011efd69d3d92b27b792990dd77fab42805ff2882e",
-      "size": 1767,
-      "normalized_sha256": "872b7f65ae7390d1d1ddf93df9e4bee2b684e0cf14478a6e3e8ee84bb2f3301e"
+      "sha256": "a97133f7873beb182d449672b19cee5c1c03fe8b10cd1d3ba4e26f339ba084ed",
+      "size": 2127,
+      "normalized_sha256": "4d518f9454d777c698dcaf820e7b39233dd67ef2d19a562ccf25e8c4cc7e0670"
     },
     "AGENTS.md": {
       "role": "index",
-      "sha256": "cface5c570c4fc8f35d102f241bab5372a5e11b53e95ef53e1d37ea05a2ab5ea",
-      "size": 33363,
-      "normalized_sha256": "6287dc12200386d7504ff09a3656a8dba89e2765d6ffbe5d6e30be9cded1a680"
+      "sha256": "bd5876857314dddaa0bc4be2a96c61292409df2df9f5304c67fc6671d4fcc8cf",
+      "size": 34011,
+      "normalized_sha256": "5afcbf3261eb51e382363bbd163748b1a370adbbec40456a42b8cc0df9573894"
     },
     "LICENSE": {
       "role": "index",
@@ -47,9 +53,9 @@
     },
     "README.md": {
       "role": "index",
-      "sha256": "1ac9f56689ead2c18a56501734e8ca8f00fb2da43de920240fca365b9a1c72ec",
-      "size": 7546,
-      "normalized_sha256": "99dffd8956057795337d5b66248b5436eecd5c7b9585a03302ec8ac308a54237"
+      "sha256": "1b3c41a19af66d7c3080229a205b8e28b38bfcbd0cb7bb8dca19bf6a50b908a6",
+      "size": 7650,
+      "normalized_sha256": "f75e8767c48da050ebcefa4f17b765a68aabbb44574f31853bbf5e195a3fe7a1"
     },
     "aoci.code.txt": {
       "role": "index",
@@ -3932,117 +3938,117 @@
     },
     "medbox-spec/00_README_文档索引.md": {
       "role": "index",
-      "sha256": "7ca8928f22d35fe92836bf8773360ef22c83987c08a71e21401be909c9b38275",
-      "size": 10004,
-      "normalized_sha256": "08ae7944d201e7f3e9612a213fc4d89ed68fa57fe93f8d61b071d7c0c163d7f5"
+      "sha256": "abc0fceedbb4b29bc1e3b15853e82da09803806e4009801dedfbeb1a1cce4046",
+      "size": 10214,
+      "normalized_sha256": "1303ecd4398c6628a0bbeeecb7d4defc8df1142bc3e05056c2edb4803ae15c25"
     },
     "medbox-spec/01_系统架构与产品定义.md": {
       "role": "index",
-      "sha256": "4c64d6879ec8697cbbc21606f6511235690e848a702142afd9f2722273474081",
-      "size": 19621,
-      "normalized_sha256": "8497ef72a242dba04efbebdb43106aaf4caa596205cce003db0ca0274542c65b"
+      "sha256": "0fab016ac41a73928498dea8b41a0bb4ca6a7cee3e6d3eebe9ba181abc2b6eb5",
+      "size": 19464,
+      "normalized_sha256": "794333091efa6f7f4094c8989b263b5f9c920a0d08d1af45d8242c1a4d38984e"
     },
     "medbox-spec/02_REST接口设计.md": {
       "role": "index",
-      "sha256": "b67e9b43e44d2f4bb3a5a9f6bb2d0bb72434b133c2df11defe1bf811b7e6ebcc",
-      "size": 11918,
-      "normalized_sha256": "16ef4f11b28f78a778cbeaaefbf09e0a03bbe03d884d801c2cf84ed662648d3c"
+      "sha256": "b5e4c3c6f1326abc0b6bab69601856d2ffa285c7076dd6bd9b8ca5c2ac8d8949",
+      "size": 11214,
+      "normalized_sha256": "b3cc23eaa681e4c1b4e86a67e88e169e00e7db215246a5d580126c97748b2e69"
     },
     "medbox-spec/02a_认证与用户.md": {
       "role": "index",
-      "sha256": "6b927a60f96b0247537b37336c890441c366938bac6f3b0b05e3133181c67738",
-      "size": 8830,
-      "normalized_sha256": "136729e211d1bbb102e261e56b6d453d942258e6ec014b28580a6687ebedf0bc"
+      "sha256": "aeda7429cb4318a908b8fa504f86078a28010e3271c0fe361aa5728bbf508475",
+      "size": 8565,
+      "normalized_sha256": "f10a1ea8d5e6fac343f4c8c23f8f1a4c395542d18ac8deaaf1cc257b49bed65c"
     },
     "medbox-spec/02b_设备管理.md": {
       "role": "index",
-      "sha256": "e5ca40b9b2689844035a4f1d47dd8c8ca5a0eeb2cafbfe5e45d5927ab2c9f90e",
-      "size": 11975,
-      "normalized_sha256": "1ab6bfdf0d2baf35e3fbc9ce8e9d50d6769ccf86dce24275e1df05136d075125"
+      "sha256": "ca6eeb0fc163d54a0672ae43db0b105820c1b3784d3eeb095a59af3410ab00af",
+      "size": 11352,
+      "normalized_sha256": "92952fcbe2c62b772097ad02a1d6639a703bb30df23243f0b0058932f9be3bc2"
     },
     "medbox-spec/02c_药品档案.md": {
       "role": "index",
-      "sha256": "ba5778f0245fd54cc70a16581b13abd16d7db5aa55271ca82aab451c28054075",
-      "size": 2749,
-      "normalized_sha256": "51c0ad9af6d13176a15010a70b26b63b2471ff4742696abc942e5463dde2c3ef"
+      "sha256": "9776a13e3fa817d1485a7352e4a2369c183967ef81af83efda1d89d1178a5706",
+      "size": 2789,
+      "normalized_sha256": "9bf853a80e90d25e60923510d089f021fec44adf2a991acff76807064e76a647"
     },
     "medbox-spec/02d_服药计划与提醒.md": {
       "role": "index",
-      "sha256": "60f116b9c4d9425865ff0d2d271ddd7fe275c198c79df9f9c6e89f019f93d323",
-      "size": 5211,
-      "normalized_sha256": "defeab57c224094b345227514bee2fca7eaca9f23615458e829c1655114b27e6"
+      "sha256": "f35b281ad28135a2863cde298c5a3003056715cb489a16c9840b75ebaf7de6e8",
+      "size": 5251,
+      "normalized_sha256": "0970c02fd1ad71ef5b0c21c07fbe834081914a4ec709ee8c26a32bcc434f9d4c"
     },
     "medbox-spec/02e_服药记录与依从性.md": {
       "role": "index",
-      "sha256": "1a1613ab6a0098c9025dc27852ff562f70ec85a199d63ae43b5e43075c82ce72",
-      "size": 5914,
-      "normalized_sha256": "ba508c3495e7a4770fe585445de3fb1ff216d28e5f20fa874b66efee66426549"
+      "sha256": "69d06c1011d82769ae430eef55bc93686314e67cbb85f4758a6f63ea9f734337",
+      "size": 5757,
+      "normalized_sha256": "70aa5e7d25f139dd8205d1bebab9e75c277eeaa629420199a37374f83cbe127e"
     },
     "medbox-spec/02f_告警.md": {
       "role": "index",
-      "sha256": "6274395cf2cb51f0543211377296f1e504651ad72cf01ecb4eb700f13ab5c589",
-      "size": 3020,
-      "normalized_sha256": "56d2fa678abd2285be12c2781dc0607b4529b3c737342f5638e229e7dc2df34d"
+      "sha256": "8beefdfb4fed1463ca20f34f00b4c8a1f4d405a48669534b5681cc5d24757e6c",
+      "size": 2689,
+      "normalized_sha256": "39c2cb7002b318f0172e9c1d44595adbc8029e9bf3f99fff502fb04544e0c1cc"
     },
     "medbox-spec/02g_环境监测.md": {
       "role": "index",
-      "sha256": "710b9c9daab5e989c589ceeb5528749c1783dbe5a8c91936f093625877262814",
-      "size": 2983,
-      "normalized_sha256": "fdf578579f1245732148522b25afdde74570a296f1a3482b1e926ba80e7283b8"
+      "sha256": "1ea77bc0f629a031799f740eb1a6fd9e69fafa2ca538ab448340ef7c7fee73ba",
+      "size": 3063,
+      "normalized_sha256": "9228e608075ac947ea0ed5ef82b6a8d440c1aac07cd068688934cc57d8239124"
     },
     "medbox-spec/02h_管理员接口.md": {
       "role": "index",
-      "sha256": "0ee426a734ee3abd6878a14bc5d726b18adcb9de0a20eaa2be8b93909480e624",
-      "size": 6247,
-      "normalized_sha256": "d805047638f60c90258127b4660b4b38c33ee303b07645b1bda11677d48b9fab"
+      "sha256": "eec14b4dce51cfacf7e73f6335b806fcc2495efd766260bc5e13f5d09f389983",
+      "size": 4822,
+      "normalized_sha256": "3789aef491c1140a49637f32bf3bae88e8b2dcd02f8385ed1e6a7eadecf1684d"
     },
     "medbox-spec/02j_客户端版本.md": {
       "role": "index",
-      "sha256": "94287fc92a94335887f73dc2d1a3ee46126234e0ff2f8c37d9982480ea03508a",
-      "size": 4316,
-      "normalized_sha256": "a1e1ad38f6eec5ff7322b31e09f42f1eac8d983469ea9fdd813f1d8a1a8a4906"
+      "sha256": "0d22e61a2d8e969945837da61fe10a1e16261d90c63eed93e8d259fca6f07dfb",
+      "size": 4356,
+      "normalized_sha256": "f4576669c177d80c91288c42d5269355d3ffbdc42f5ca32c398d2b9c3e53367d"
     },
     "medbox-spec/03_设备接入协议_MQTT.md": {
       "role": "index",
-      "sha256": "b7c3031a238d6bda1782d7e29b92c6829903bfe64c3aab3c8b6f47d02cf5581a",
-      "size": 13614,
-      "normalized_sha256": "e9362aac21013c364615acc7767583c73ea1868cbbb5943b4216614529c4e729"
+      "sha256": "7428eb7eea83929cff755c8ef03eb9743d4dea5b4ae09175cc6e5e82c80d2585",
+      "size": 6980,
+      "normalized_sha256": "016d9add77aad8b901565ab6e698bdef4e889b0f71625dd575621c0baeb54e00"
     },
     "medbox-spec/04_实时推送协议_WebSocket.md": {
       "role": "index",
-      "sha256": "7583fb8ef5c639ea19849adb11b7a3fb81e1d1812ebdfc5e7e23abfda1ef15d7",
-      "size": 8841,
-      "normalized_sha256": "61c73c71de32fd49c9e7a80e80234403cd9beea8df81e38508b3e94a9f851502"
+      "sha256": "eae79d0cecb31254bf2157cac5c4aec1226eb26f511b21301a1476c9498095d0",
+      "size": 7533,
+      "normalized_sha256": "b1b5f10b75e959c3bb0978e2fb662a0ebd638f93ab7e54ef696b791bc2b4a4e2"
     },
     "medbox-spec/05_AI大模型与洞察层方案.md": {
       "role": "index",
-      "sha256": "3a0533bb15e4a431d6248b0a03416f5308b5ae5a50e1d1d23650bca7bdec6438",
-      "size": 8653,
-      "normalized_sha256": "f9cf93baee34e15000b7c20dd918ede2270a01c7ca3a201916a0bed26228c590"
+      "sha256": "7a967ae5ce333ef36cbb7de1bbced22ccfe6891c60626f0a34a078b620266c9d",
+      "size": 8400,
+      "normalized_sha256": "704a5e9fe0dc8c1f551b364c1077639508b01b207b83c66ee6f344c42c7eb478"
     },
     "medbox-spec/06_数据库设计.md": {
       "role": "index",
-      "sha256": "bf7cd1ef872f9b38af086d9560b6707dcdbcc9df850204c8d01c16fa38993ee1",
-      "size": 34547,
-      "normalized_sha256": "ea0168aee6fbdb88ac0382a46c2340fc7bbca0e358f07cdc0895cc7e90824e61"
+      "sha256": "d49c02d8ca4eaf67ea6d0460008cb540d5a79d946a851a3fc3a51ba01ce30730",
+      "size": 36989,
+      "normalized_sha256": "3e265759322dc65325e7a83e504c6f88ffae69b2f1bbc8cbb8bf2a661ac7047d"
     },
     "medbox-spec/07_业务规则.md": {
       "role": "index",
-      "sha256": "76e9190fa67463732a1a5fceacf5fcc58b883ea42564b815140abdd8f363d718",
-      "size": 11256,
-      "normalized_sha256": "c806a2203ca64535ade4018c7836b45edcfc372bd6928f4a35bb820380c823d0"
+      "sha256": "a9357ff0043a66a9c7721cd6de4deb1b6a3df6086af4e2e19220c5bb34bb35ec",
+      "size": 11566,
+      "normalized_sha256": "8c9add94cf855a059e1f1228ac7b13579f1b29b8fbab11c85bb290380eec8654"
     },
     "medbox-spec/08_测试体系与CI.md": {
       "role": "index",
-      "sha256": "7552ba394ca6cf0c0a01c8761cb80864439251850a3de9cbd2e2243d9b9393da",
-      "size": 5871,
-      "normalized_sha256": "de1b594db89e8b0f7b0472647a7ce9dbc73e3d0ef058a47ad66a91e7f69e4ac4"
+      "sha256": "1fa29227089c48f2239949853ba299308fcba4e9f64e7c8842c29300dec3a657",
+      "size": 5499,
+      "normalized_sha256": "23657028f73eca5a51bb9b8f12feaf0984641ea45f1281e32615b97670b61746"
     },
     "medbox-spec/11_AI问答助手方案设计.md": {
       "role": "index",
-      "sha256": "e15561f95b18ca5c2db10f96621b4768a2158bd99ba2479ac7d9907b410a9610",
-      "size": 22254,
-      "normalized_sha256": "f1e614152417eb18609a5ba01c329c98d37db74424fe3b799af202028a40b380"
+      "sha256": "018839146b95c5695dddcaf3014a63ace15dc1b138f1608057c2e648fb398ddb",
+      "size": 18789,
+      "normalized_sha256": "38c6cdac4613bf642da51626079306e03522b2c33cdeaa6a2215ff01fd98ee1b"
     },
     "medbox-spec/QUICKSTART.md": {
       "role": "index",
@@ -4080,11 +4086,17 @@
       "size": 132411,
       "normalized_sha256": "c2508d7a76b977053a8b328253a2e86154d62c72c9cdd4ae967a6d8b529d8db9"
     },
+    "medbox-spec/build-docs.mjs": {
+      "role": "index",
+      "sha256": "4223d658f0b59cabd0b996907e845a6933e1cba47defeadb2859a058c2cfe6ef",
+      "size": 3552,
+      "normalized_sha256": "4223d658f0b59cabd0b996907e845a6933e1cba47defeadb2859a058c2cfe6ef"
+    },
     "medbox-spec/contracts/README.md": {
       "role": "index",
-      "sha256": "aa92b4918ec8607f70b88f9d172bdf83c2593a18629e2745956f30c501d4e734",
-      "size": 3413,
-      "normalized_sha256": "d0dd50387a5be1b30abfb936174229b4448c3a01dcd90cde4180b24ee5de3dcb"
+      "sha256": "4455e87b3c4217b944bc9812d03f7edbd74701741b2618788afebd50681a8504",
+      "size": 3438,
+      "normalized_sha256": "0994ab6f9c083e37d518f037fd2ddbbb94c29717972758753217e5da70e879b0"
     },
     "medbox-spec/contracts/baseline.mock.json": {
       "role": "index",
@@ -4166,9 +4178,9 @@
     },
     "medbox-spec/contracts/scenarios/mock-only/README.md": {
       "role": "index",
-      "sha256": "f0dba60d5895cd55e2e07c5a7a3beb967ca8bb3fa44e27a73d2d4d90f9f828e3",
-      "size": 340,
-      "normalized_sha256": "47c73f0281f2056f50bd5ff13875641c32745655bd613813f0bf46cec476efdd"
+      "sha256": "8b3f76a1ead5971154248f2fcccd5d67548cce8d81fa4ba9d7fb9a5f7c4bb7cd",
+      "size": 389,
+      "normalized_sha256": "b68d5b4341dada02dd9d0325f37ec58fd5a17f87fb2c1092b19afc773fbbd5dc"
     },
     "medbox-spec/diagrams/backend-architecture.html": {
       "role": "index",
@@ -4190,15 +4202,15 @@
     },
     "medbox-spec/openapi/02a-auth-users.yaml": {
       "role": "index",
-      "sha256": "b2f34da181b69906095889b8fefd7d803f1c70e10742cff7b949050b8e8eb3f5",
-      "size": 21117,
-      "normalized_sha256": "e8f08f40cb5cf0677020111938369f666f93839f7ecd0d83c0067aa33e554460"
+      "sha256": "fa6ac194c22c35703c56fbdbeeb631cd6fd952f2a15403c8576adc501e53cf36",
+      "size": 21111,
+      "normalized_sha256": "4db833fd9c534d08a315ad1c1a49afa34efe2efc23094f1cfa23edb3c88baa94"
     },
     "medbox-spec/openapi/02b-devices.yaml": {
       "role": "index",
-      "sha256": "4c210e5be29e4efc32743ae3c9a22e1407881d13e86fa05c741ec6411e414364",
-      "size": 27631,
-      "normalized_sha256": "ae34f29630190ccd9500da4444d00b059d01f36048265f805885a0f2d85a0dde"
+      "sha256": "244e876485450414ac616de9c3904c46d4666093e2c3558f4542d83119ecc348",
+      "size": 27639,
+      "normalized_sha256": "4cdd4b3bf7e603e4dfd5871e94e87d6ee437f9cfa49dce32ba340d4e21bfecff"
     },
     "medbox-spec/openapi/02c-medicines.yaml": {
       "role": "index",
@@ -4238,75 +4250,15 @@
     },
     "medbox-spec/openapi/02i-ai.yaml": {
       "role": "index",
-      "sha256": "ee247505358d8bd172e856c9ea44296e4900297fc2aab235dbace089cc713291",
+      "sha256": "dcfc86549231a818a2ffe9df522431cc4dcbb31c006842ee2d5c572313c41061",
       "size": 18141,
-      "normalized_sha256": "a7b75cf02e9e63c01be29d6d7c3cbec94c6b043d0545d4a2688ac6a699468696"
+      "normalized_sha256": "aebfcba493fc3d98cd4f47fc9b86703a70c20f27d6c8a5c8955378f889027e41"
     },
     "medbox-spec/openapi/02j-app.yaml": {
       "role": "index",
       "sha256": "06513d1bdd023b816dfa1411db074ed03ed7f344ec0cb49d9a5c53f113cd8af5",
       "size": 3118,
       "normalized_sha256": "cce81a032ceb5abd0d83799f8cc2e26ead856b8738449f347e07b3b14a2506b6"
-    },
-    "medbox-spec/openapi/api-docs-02a-auth-users.html": {
-      "role": "index",
-      "sha256": "45e52d395d6b1bd5eb1874f9623d5435afdd75f52db7488bce68dc5e7efea6b3",
-      "size": 282576,
-      "normalized_sha256": "af5a04c800441d23c3bba2690d0e924f6c7bc697c67a01604a55448afce43202"
-    },
-    "medbox-spec/openapi/api-docs-02b-devices.html": {
-      "role": "index",
-      "sha256": "dc963d6974e5641c9f0011cfc19c6f28c851ebf30c5e08aecdec741ab5091762",
-      "size": 322359,
-      "normalized_sha256": "c4cc87b929a8b01f1f3c443b70a7d450772d394e003d87fd2662ed1aa832d6b8"
-    },
-    "medbox-spec/openapi/api-docs-02c-medicines.html": {
-      "role": "index",
-      "sha256": "e27276eed1764f966a20cb0efcc11516dcbf063f2c35e3eb645004bffbbd29ef",
-      "size": 95223,
-      "normalized_sha256": "d6b6ecd3a49ab479c5c5703b610fcab0e0e836d11dd86f94226d916c50fce89c"
-    },
-    "medbox-spec/openapi/api-docs-02d-plans.html": {
-      "role": "index",
-      "sha256": "95371ab2be76b90bec9fcf2ac50bd56b73f5a42a71b38481fcefe65a27e92772",
-      "size": 278660,
-      "normalized_sha256": "df119e7587166eb8f88457ab3aaae6eb6c0ce776338cdc80df30b74fec676b41"
-    },
-    "medbox-spec/openapi/api-docs-02e-records.html": {
-      "role": "index",
-      "sha256": "ebca01739fab592b7c615765c97b5d92bc5e755fe0f120024ba4f5482df81720",
-      "size": 276938,
-      "normalized_sha256": "53ab5452c5045b51773e26c9429be8e12badd25832b55ba8ccd978b9a23f630a"
-    },
-    "medbox-spec/openapi/api-docs-02f-alarms.html": {
-      "role": "index",
-      "sha256": "c1973a647691f0cefae24b8d8e3686a0a235878d6c203ce0dc79dcbd284a1076",
-      "size": 275528,
-      "normalized_sha256": "6695b9199609149f5d85c826ec1c01961eac19e9c54602bcaf475738eebcf799"
-    },
-    "medbox-spec/openapi/api-docs-02g-env.html": {
-      "role": "index",
-      "sha256": "78c6b84f1d3067ff3fdd02239b2565a39d2a37bd70dfded1296c6d729ba54850",
-      "size": 268692,
-      "normalized_sha256": "4bb2601e06c09ea3e124369857c0457032a8e23672aa6f9faa4249b2194b597e"
-    },
-    "medbox-spec/openapi/api-docs-02h-admin.html": {
-      "role": "index",
-      "sha256": "15e9be735ff15aca0eb8dd47f8000fdc3b8b2977befe6123cd1b334f2bd3b2ae",
-      "size": 298129,
-      "normalized_sha256": "9d0639709a3c416cc09d06b0ece25a6b15ec24c84c79432132deb8f693ee5121"
-    },
-    "medbox-spec/openapi/api-docs-02i-ai.html": {
-      "role": "index",
-      "sha256": "6cfa148420e517a973151fa0c12c0dfec3a84aba122d0c0b3abf98fad521b877",
-      "size": 312901,
-      "normalized_sha256": "7387fc42a3e908ae203f7cd2e776028b16409596a06a3fe495d3f60a61a32322"
-    },
-    "medbox-spec/openapi/api-docs-02j-app.html": {
-      "role": "index",
-      "sha256": "64dde62542bd639ce7f4a8a1af14dce38615b9765be20be35c7c09628430bba3",
-      "size": 300299,
-      "normalized_sha256": "675893ff779086a04cbd44cf82886614268ed84a5728ac246e35d02d4ffadaa0"
     },
     "medbox-spec/openapi/common.yaml": {
       "role": "index",
@@ -4325,6 +4277,18 @@
       "sha256": "c1b45f510963a39106f7ecc6d3eb2f89ac75f17f9d510bea7624a55edf7f2ea7",
       "size": 966,
       "normalized_sha256": "69dc8fe298aa292e0f9134d16d7994c8124bbff2164ad1fcdc0a070b20809a25"
+    },
+    "medbox-spec/package-lock.json": {
+      "role": "observe",
+      "sha256": "a01263cc497d2c39a44c518102cb0bacdb7e84a6efea847626bfc3ccc0fe2c5b",
+      "size": 729,
+      "normalized_sha256": "a01263cc497d2c39a44c518102cb0bacdb7e84a6efea847626bfc3ccc0fe2c5b"
+    },
+    "medbox-spec/package.json": {
+      "role": "index",
+      "sha256": "21a2400a008a27404f57954652cc1a8eac09707f44cd122c0dff1a26c7cd3f0b",
+      "size": 483,
+      "normalized_sha256": "21a2400a008a27404f57954652cc1a8eac09707f44cd122c0dff1a26c7cd3f0b"
     }
   },
   "managed_scope": {

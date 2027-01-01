@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: medbox · AI 问答助手（02i OpenAPI 版）
   description: |
-    `medbox-spec/05_AI大模型接入问答方案.md` 的机器可读版。通用约定见 `common.yaml`。
+    `medbox-spec/05_AI大模型与洞察层方案.md` 的机器可读版。通用约定见 `common.yaml`。
 
     硬边界（spec 11 §6.1 / §4.3）：
     - 问答**不落库、不自动执行**；所有响应必带 `disclaimer`；会话 history 由客户端携带；

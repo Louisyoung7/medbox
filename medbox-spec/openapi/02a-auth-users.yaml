@@ -1,12 +1,12 @@
 openapi: 3.0.3
 info:
-  title: medbox · 认证与用户（02a 试点 OpenAPI 版）
+  title: medbox · 认证与用户（02a OpenAPI 版）
   description: |
-    `medbox-spec/02a_认证与用户.md` 的机器可读版（试点）。
+    `medbox-spec/02a_认证与用户.md` 的机器可读版。
 
-    > **口径来源**：本文件内容与 Markdown 分册保持一致；通用约定（统一响应 / 错误码 / 权限判定顺序）见根文档 `02_REST接口设计.md` §1。
-    > 试点期 Markdown 与 YAML 并存，**以 Markdown 为准**；试点通过后反转为「以 YAML 为准、Markdown 只留判定规则表」。
-    > 生成可读 WebUI：`npx @redocly/cli build-docs 02a-auth-users.yaml -o api-docs-02a.html`
+    > **口径来源**：通用约定（统一响应 / 错误码 / 权限判定顺序）见根文档 `02_REST接口设计.md` §1 与本目录 `common.yaml`。
+    > **接口契约以本 YAML 为准**；分册 `02a_认证与用户.md` 只保留判定规则表、边界用例与口径说明，两者不一致即视为缺陷。
+    > 生成可读 WebUI：在 `medbox-spec/` 下执行 `npm run docs`（生成物 `api-docs-*.html` 不入 Git）。
   version: 1.0.0
   license:
     name: Proprietary（medbox 内部文档集，见 AGENTS.md）
