@@ -1,0 +1,53 @@
+name: CI · medbox-spec
+
+# 只关心文档集目录：契约或文档改动才触发（生成物 api-docs-*.html 不入库，CI 只做校验）
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'medbox-spec/**'
+      - '.github/workflows/ci-spec.yml'
+  pull_request:
+    paths:
+      - 'medbox-spec/**'
+      - '.github/workflows/ci-spec.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-spec-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  openapi:
+    name: OpenAPI 契约 lint + WebUI 生成
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: medbox-spec
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: medbox-spec/package-lock.json
+
+      - name: 安装依赖（锁版本）
+        run: npm ci
+
+      # lint 零告警 + 10 份契约都能生成出 WebUI：契约写坏了（字段缺失、$ref 断链、非法 OpenAPI）在这里就红
+      - name: 契约 lint + 生成 WebUI
+        run: npm run docs
+
+      # 生成物不入 Git，CI 产出后即弃；这里只确认数量与文件名齐全
+      - name: 确认 WebUI 齐备（10 份）
+        run: |
+          set -euo pipefail
+          expected="02a-auth-users 02b-devices 02c-medicines 02d-plans 02e-records 02f-alarms 02g-env 02h-admin 02i-ai 02j-app"
+          for m in $expected; do
+            f="openapi/api-docs-$m.html"
+            test -s "$f" || { echo "缺少或为空：$f"; exit 1; }
+          done
+          echo "10 份 WebUI 齐备"

@@ -7,8 +7,10 @@
 > **与 AOCI 认知层的关系**：本文件（`aoci:begin` 托管区块之外）与文末 AOCI 托管区块**并存、不冲突**，职责分开：
 > - **本文件 = 项目契约层**：改哪个端、文档怎么同步、Flyway 编号、测试报告怎么交 —— **优先级最高，任何时候不得绕过**。
 > - **AOCI 区块 = 工具工作流层**：只管认知索引怎么读、条目怎么写、收尾时怎么维护，不涉及任何业务口径。
-> - **开工顺序**：读完本文件（含 AOCI 区块）→ 读 `medbox-spec/00_README_文档索引.md` → 若 AOCI 索引已建立，再调 `aoci_rules` + `aoci_overview` 建立系统认知 → 然后才动手。
-> - **权威归属**：**业务口径以 `medbox-spec/` 为准**；AOCI 索引（`aoci.txt` / `aoci.meta.txt` / `aoci.code.txt` / `aoci.database.txt`）是系统结构速查，**只读不改**任何项目文件。若口径不一致，以 spec 为准并修正索引（`aoci.database.txt` 的表级认知与 `medbox-spec/06` 重叠时同样以 06 为准）。
+> - **开工顺序**：读完本文件（含 AOCI 区块）→ 调 `aoci_rules` + `aoci_overview` 建立系统认知（索引本身就是导航层）→ 再按需读 `medbox-spec/00_README_文档索引.md` 定位口径 → 然后才动手。
+> - **导航分工（AI 的默认路径）**：**AOCI 索引 = AI 导航层**，`aoci_overview` / `aoci_get_entries` 回答「这块东西在哪、谁依赖谁、改它会牵动谁」，**不要靠遍历目录树或全量 grep 硬找**；**`medbox-spec/00_README_文档索引.md` = 给人看的入口**，AI 定位口径时才翻。
+> - **权威归属**：**业务口径以 `medbox-spec/` 为准**；AOCI 索引（`aoci.txt` / `aoci.meta.txt` / `aoci.code.txt` / `aoci.database.txt`）是系统结构速查，**只读不改**任何项目文件。索引与 spec 不一致时以 spec 为准，并修正索引（`aoci.database.txt` 的表级认知与 `medbox-spec/06` 重叠时同样以 06 为准）。
+> - **接口契约真相源 = `medbox-spec/openapi/*.yaml`**：`api-docs-*.html` 是 Redocly 生成物、**不入 Git**（在 `medbox-spec/` 下 `npm ci && npm run docs` 重建），**AI 不要依赖它、更不要手改它**；`swagger-ui.html` 是手写的调试页，入库。
 > - **托管区不要手改**：`aoci:begin` 与 `aoci:end` 之间由 AOCI 维护；手改会被 `aoci doctor` 检出，修复方式是重跑 `aoci init` 刷新。本区块（托管区之外）可自由编辑。
 
 ---

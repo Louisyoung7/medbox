@@ -75,3 +75,8 @@ Thumbs.db
 
 # ---------- IDE / CodeBuddy 本地数据（计划与会话，不入库） ----------
 .codebuddy/
+
+# ---------- API 文档生成物（Redocly 输出，不入库） ----------
+# 唯一真相源是 medbox-spec/openapi/*.yaml。这些 HTML 由构建脚本生成：体积大、会随契约漂移，
+# 入库只会让人改到生成物、导致与 yaml 脱节。重建：medbox-spec/ 下执行 `npm ci && npm run docs`。
+medbox-spec/openapi/api-docs-*.html
